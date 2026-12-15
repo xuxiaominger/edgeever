@@ -428,6 +428,7 @@ describe("note link suggestion", () => {
       await act(async () => {
         root.render(createElement(NoteLinkSuggestion, {
           items: [],
+          query: "新笔记",
           createMemo: async (title) => {
             createdTitles.push(title);
             return created;
@@ -441,12 +442,6 @@ describe("note link suggestion", () => {
       const input = container.querySelector('input[aria-label="New note"]');
       expect(input).toBeTruthy();
 
-      const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")?.set;
-      expect(setValue).toBeTruthy();
-      await act(async () => {
-        setValue.call(input, "新笔记");
-        input.dispatchEvent(new window.Event("input", { bubbles: true }));
-      });
       await act(async () => {
         const enter = new window.Event("keydown", { bubbles: true });
         Object.defineProperty(enter, "key", { value: "Enter" });
