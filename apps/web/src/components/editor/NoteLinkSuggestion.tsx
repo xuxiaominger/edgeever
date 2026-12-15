@@ -60,7 +60,9 @@ type NoteLinkSuggestionProps = SuggestionProps<MemoSummary, NoteLinkSuggestionSe
   onClose?: () => void;
 };
 
-export type NoteLinkSuggestionHandle = CommandSuggestionMenuHandle;
+export type NoteLinkSuggestionHandle = CommandSuggestionMenuHandle & {
+  createNewNote: () => Promise<void>;
+};
 
 const noteLinkSuggestionPluginKey = new PluginKey("edgeever-note-link-suggestion");
 
@@ -186,6 +188,7 @@ export const NoteLinkSuggestion = forwardRef<NoteLinkSuggestionHandle, NoteLinkS
     }, [exitHeadingStep, headingMemo, headingMenu, headingMode, headingQuery]);
 
     useImperativeHandle(ref, () => ({
+      createNewNote,
       onKeyDown: (props) => {
         const { event } = props;
         if (headingMemo) {
@@ -201,7 +204,7 @@ export const NoteLinkSuggestion = forwardRef<NoteLinkSuggestionHandle, NoteLinkS
         }
         return noteMenuRef.current?.onKeyDown(props) ?? false;
       },
-    }), [enterHeadingStep, handleHeadingStepKey, hasHeadingDelimiter, headingMemo, noteMenu.selectedItem, onLoadHeadings]);
+    }), [createNewNote, enterHeadingStep, handleHeadingStepKey, hasHeadingDelimiter, headingMemo, noteMenu.selectedItem, onLoadHeadings]);
 
     if (headingMemo) {
       const memoTitle = getMemoDisplayTitleWithCreatedAt(

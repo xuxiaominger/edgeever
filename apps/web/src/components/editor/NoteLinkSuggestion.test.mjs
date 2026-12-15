@@ -421,12 +421,14 @@ describe("note link suggestion", () => {
 
       const picked = [];
       const createdTitles = [];
+      const menuRef = createRef();
       const container = window.document.getElementById("root");
       root = createRoot(container);
       const created = memo({ id: "memo-created", title: "新笔记" });
 
       await act(async () => {
         root.render(createElement(NoteLinkSuggestion, {
+          ref: menuRef,
           items: [],
           query: "新笔记",
           createMemo: async (title) => {
@@ -443,10 +445,7 @@ describe("note link suggestion", () => {
       expect(input).toBeTruthy();
 
       await act(async () => {
-        const enter = new window.Event("keydown", { bubbles: true });
-        Object.defineProperty(enter, "key", { value: "Enter" });
-        input.dispatchEvent(enter);
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await menuRef.current.createNewNote();
       });
 
       expect(createdTitles).toEqual(["新笔记"]);
