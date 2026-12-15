@@ -55,20 +55,10 @@ jobs:
         run: bun run build:web
 
   build:
-    name: macOS ${{ matrix.arch }}
+    name: macOS arm64 + x64
     needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-15-intel
-            unpacked: mac-arm64
-          - arch: x64
-            runner: macos-15-intel
-            unpacked: mac
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -81,15 +71,11 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install arm64 Rust target
-        if: matrix.arch == 'arm64'
-        run: rustup target add aarch64-apple-darwin
-
       - name: Cache Bun dependencies
         uses: actions/cache@v5
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-${{ matrix.arch }}-bun-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-macos-universal-bun-${{ hashFiles('bun.lock') }}
 
       - name: Cache Rust dependencies and sidecar builds
         uses: actions/cache@v5
@@ -98,9 +84,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             crates/desktop-sidecar/target
-          key: ${{ runner.os }}-${{ matrix.arch }}-rust-${{ hashFiles('crates/desktop-sidecar/Cargo.lock', 'crates/desktop-sidecar/**/*.rs') }}
+          key: ${{ runner.os }}-macos-universal-rust-${{ hashFiles('crates/desktop-sidecar/Cargo.lock', 'crates/desktop-sidecar/**/*.rs') }}
           restore-keys: |
-            ${{ runner.os }}-${{ matrix.arch }}-rust-
+            ${{ runner.os }}-macos-universal-rust-
 
       - name: Cache Electron downloads
         uses: actions/cache@v5
@@ -108,7 +94,7 @@ jobs:
           path: |
             ~/Library/Caches/electron
             ~/Library/Caches/electron-builder
-          key: ${{ runner.os }}-${{ matrix.arch }}-electron-${{ hashFiles('bun.lock', 'apps/desktop/package.json') }}
+          key: ${{ runner.os }}-macos-universal-electron-${{ hashFiles('bun.lock', 'apps/desktop/package.json') }}
 
       - name: Install dependencies
         run: |
@@ -128,11 +114,29 @@ jobs:
         run: bun run build:web
 
       - name: Build Rust sidecar (x64)
-        if: matrix.arch == 'x64'
         run: bun run build:desktop:sidecar
 
+      - name: Package unsigned macOS app (x64)
+        env:
+          EDGE_EVER_DESKTOP_ARCH: x64
+        run: bun scripts/run-desktop-builder.mjs --publish never
+
+      - name: Verify packaged x64 app starts
+        run: bun run verify:packaged-desktop-startup -- "release/desktop/mac/EdgeEver.app/Contents/MacOS/EdgeEver"
+
+      - name: Upload x64 macOS artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-at-note-macos-x64
+          path: |
+            release/desktop/EdgeEver-*-mac-x64.dmg
+            release/desktop/EdgeEver-*-mac-x64.zip
+          if-no-files-found: error
+
+      - name: Install arm64 Rust target
+        run: rustup target add aarch64-apple-darwin
+
       - name: Build Rust sidecar (arm64 cross-compile)
-        if: matrix.arch == 'arm64'
         run: |
           set -euo pipefail
           cargo build --manifest-path crates/desktop-sidecar/Cargo.toml --release --target aarch64-apple-darwin
@@ -140,32 +144,27 @@ jobs:
           cp crates/desktop-sidecar/target/aarch64-apple-darwin/release/edgeever-sidecar \
             crates/desktop-sidecar/target/release/edgeever-sidecar
 
-      - name: Package unsigned macOS app
+      - name: Package unsigned macOS app (arm64)
         env:
-          EDGE_EVER_DESKTOP_ARCH: ${{ matrix.arch }}
+          EDGE_EVER_DESKTOP_ARCH: arm64
         run: bun scripts/run-desktop-builder.mjs --publish never
 
-      - name: Verify packaged app starts (x64)
-        if: matrix.arch == 'x64'
-        run: bun run verify:packaged-desktop-startup -- "release/desktop/${{ matrix.unpacked }}/EdgeEver.app/Contents/MacOS/EdgeEver"
-
       - name: Verify arm64 binaries
-        if: matrix.arch == 'arm64'
         run: |
           set -euo pipefail
-          app="release/desktop/${{ matrix.unpacked }}/EdgeEver.app"
+          app="release/desktop/mac-arm64/EdgeEver.app"
           file "$app/Contents/MacOS/EdgeEver" | grep -q 'arm64'
           file "$app/Contents/Resources/sidecar/edgeever-sidecar" | grep -q 'arm64'
           file "$app/Contents/PlugIns/EdgeEverShare.appex/Contents/MacOS/EdgeEverShare" | grep -q 'arm64'
           echo "arm64 app, sidecar and share extension verified"
 
-      - name: Upload macOS artifacts
+      - name: Upload arm64 macOS artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: edgeever-at-note-macos-${{ matrix.arch }}
+          name: edgeever-at-note-macos-arm64
           path: |
-            release/desktop/EdgeEver-*-mac-${{ matrix.arch }}.dmg
-            release/desktop/EdgeEver-*-mac-${{ matrix.arch }}.zip
+            release/desktop/EdgeEver-*-mac-arm64.dmg
+            release/desktop/EdgeEver-*-mac-arm64.zip
           if-no-files-found: error
 
   release:
@@ -203,7 +202,7 @@ jobs:
           - Existing notes remain searchable and selectable below the field.
 
           Also includes:
-          - arm64 and x64 macOS DMG/ZIP builds
+          - arm64 and x64 macOS DMG/ZIP builds (arm64 is cross-compiled on the x64 runner)
           - typecheck, targeted note-link tests, Web renderer build, x64 packaged app startup verification, and arm64 binary architecture checks
 
           This is an unsigned fork build. On first launch, right-click EdgeEver.app and choose Open. If macOS reports that the app is damaged, run:
