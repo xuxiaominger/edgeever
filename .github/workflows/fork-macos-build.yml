@@ -62,7 +62,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-26
+            runner: macos-15-intel
             unpacked: mac-arm64
           - arch: x64
             runner: macos-15-intel
@@ -80,6 +80,10 @@ jobs:
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Install arm64 Rust target
+        if: matrix.arch == 'arm64'
+        run: rustup target add aarch64-apple-darwin
 
       - name: Cache Bun dependencies
         uses: actions/cache@v5
@@ -123,16 +127,37 @@ jobs:
           EDGE_EVER_DESKTOP_BUILD: "1"
         run: bun run build:web
 
-      - name: Build Rust sidecar
+      - name: Build Rust sidecar (x64)
+        if: matrix.arch == 'x64'
         run: bun run build:desktop:sidecar
+
+      - name: Build Rust sidecar (arm64 cross-compile)
+        if: matrix.arch == 'arm64'
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path crates/desktop-sidecar/Cargo.toml --release --target aarch64-apple-darwin
+          mkdir -p crates/desktop-sidecar/target/release
+          cp crates/desktop-sidecar/target/aarch64-apple-darwin/release/edgeever-sidecar \
+            crates/desktop-sidecar/target/release/edgeever-sidecar
 
       - name: Package unsigned macOS app
         env:
           EDGE_EVER_DESKTOP_ARCH: ${{ matrix.arch }}
         run: bun scripts/run-desktop-builder.mjs --publish never
 
-      - name: Verify packaged app starts
+      - name: Verify packaged app starts (x64)
+        if: matrix.arch == 'x64'
         run: bun run verify:packaged-desktop-startup -- "release/desktop/${{ matrix.unpacked }}/EdgeEver.app/Contents/MacOS/EdgeEver"
+
+      - name: Verify arm64 binaries
+        if: matrix.arch == 'arm64'
+        run: |
+          set -euo pipefail
+          app="release/desktop/${{ matrix.unpacked }}/EdgeEver.app"
+          file "$app/Contents/MacOS/EdgeEver" | grep -q 'arm64'
+          file "$app/Contents/Resources/sidecar/edgeever-sidecar" | grep -q 'arm64'
+          file "$app/Contents/PlugIns/EdgeEverShare.appex/Contents/MacOS/EdgeEverShare" | grep -q 'arm64'
+          echo "arm64 app, sidecar and share extension verified"
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v6
@@ -179,7 +204,7 @@ jobs:
 
           Also includes:
           - arm64 and x64 macOS DMG/ZIP builds
-          - typecheck, targeted note-link tests, Web renderer build, and packaged app startup verification
+          - typecheck, targeted note-link tests, Web renderer build, x64 packaged app startup verification, and arm64 binary architecture checks
 
           This is an unsigned fork build. On first launch, right-click EdgeEver.app and choose Open. If macOS reports that the app is damaged, run:
             xattr -dr com.apple.quarantine /Applications/EdgeEver.app
