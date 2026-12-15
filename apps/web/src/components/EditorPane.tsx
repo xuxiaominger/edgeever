@@ -932,6 +932,11 @@ const RichEditorPane = ({
     close: "",
     untitled: "",
     locale: "",
+    createNote: "",
+    createNotePlaceholder: "",
+    createNoteHint: "",
+    createNoteCreating: "",
+    createNoteFailed: "",
   });
   noteLinkSuggestionLabelsRef.current = {
     menu: t("noteLinkPicker.title"),

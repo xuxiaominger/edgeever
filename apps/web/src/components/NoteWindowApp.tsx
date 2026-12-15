@@ -242,6 +242,7 @@ export const NoteWindowApp = ({ memoId }: { memoId: string }) => {
             memo={memo}
             repository={repository}
             onCreateLinkedMemo={async (title) => {
+              if (!memo) throw new Error("No active note");
               const { memo: created } = await repository.createMemo({
                 notebookId: memo.notebookId,
                 title,
