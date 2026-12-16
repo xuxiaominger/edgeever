@@ -33,6 +33,17 @@
   </p>
 </div>
 
+> [!NOTE]
+> **Fork update — EdgeEver 2.57.0 with @ note links + new-note creation / 自定义更新**
+>
+> Type `@` in a note to open the note-link menu. Use the new-note name field at the top: press Enter to create a note in the current notebook and immediately insert a link to it. Existing notes remain searchable below.
+>
+> 在笔记中输入 `@` 打开引用菜单；在菜单最上方输入新笔记名称并按回车，即可在当前笔记本创建笔记并插入链接；下方可搜索并引用已有笔记。在 Android 阅读视图中点击内部笔记链接可跳转到对应笔记。
+>
+> **Download / 下载:** [Android APK for arm64 phones](https://github.com/xuxiaominger/edgeever/releases/download/v2.57.0-at-mention.1/EdgeEver-2.57.0-android-arm64-v8a-at-mention.apk) · [macOS Apple Silicon](https://github.com/xuxiaominger/edgeever/releases/download/v2.57.0-at-mention.1/EdgeEver-2.57.0-mac-arm64.dmg) · [macOS Intel](https://github.com/xuxiaominger/edgeever/releases/download/v2.57.0-at-mention.1/EdgeEver-2.57.0-mac-x64.dmg) · [Release notes & SHA256](https://github.com/xuxiaominger/edgeever/releases/tag/v2.57.0-at-mention.1)
+>
+> This custom fork is synced to upstream EdgeEver 2.57.0. The web build is at [edgeever.xxu97792.workers.dev](https://edgeever.xxu97792.workers.dev). The official client download links below point to upstream binaries without these fork features.
+
 EdgeEver is a modern, open-source notes and knowledge base workspace. It preserves the classic, high-efficiency three-pane productivity workflow (Tree View · Note List · Editor) while offering an open data architecture and seamless AI Agent integration for complete ownership and smart productivity.
 
 > 💡 **Serverless & 100% Free Forever**
