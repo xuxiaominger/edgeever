@@ -8,6 +8,10 @@ on:
         required: false
         default: false
         type: boolean
+      release_tag:
+        description: "Release tag to upload to (optional; defaults to v<version>-at-mention.<run_number>)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -180,6 +184,9 @@ jobs:
     if: ${{ inputs.publish_release }}
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout version metadata
+        uses: actions/checkout@v5
+
       - name: Download macOS artifacts
         uses: actions/download-artifact@v7
         with:
@@ -191,17 +198,20 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          sha256sum * > SHA256SUMS.txt
+          sha256sum * > SHA256SUMS-macos.txt
           ls -lh
 
       - name: Create GitHub pre-release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: v2.56.0-at-mention.${{ github.run_number }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          notes="$(cat <<'EOF'
-          Custom macOS build of EdgeEver 2.56.0 with the new @-mention note-creation feature.
+          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
+          RELEASE_TAG="${REQUESTED_TAG:-v${version}-at-mention.${GITHUB_RUN_NUMBER}}"
+          echo "Release tag: $RELEASE_TAG"
+          notes="$(cat <<EOF
+          Custom macOS build of EdgeEver ${version} with the new @-mention note-creation feature.
 
           What changed:
           - The note-link menu opened by @ now has a new-note name field at the top.
@@ -224,7 +234,7 @@ jobs:
             gh release create "$RELEASE_TAG" release-assets/* \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "EdgeEver 2.56.0 + @ new-note creation (macOS)" \
+              --title "EdgeEver ${version} + @ new-note creation (macOS)" \
               --notes "$notes" \
               --prerelease
           fi
