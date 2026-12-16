@@ -39,6 +39,9 @@ wrangler.local.toml
 
 *.log
 
+# Local release downloads and fork signing material.
+.edgeever-artifacts/
+
 # Android signing material must never be committed.
 *.jks
 *.keystore
