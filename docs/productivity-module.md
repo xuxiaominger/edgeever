@@ -58,8 +58,16 @@ node scripts/build-productivity-bundle.mjs --source /path/to/super-productivity
 
 脚本会执行 `npm ci`、`npm run buildFrontend:prodWeb`，校验产物标题，再把
 `dist/browser` 复制到 `apps/web/public/productivity`，并附带上游许可证和
-`EDGEEVER-BUNDLE.json`。已提交的产物即由该脚本生成，也可以直接运行
-`bun run build:web` / `build:desktop` 复用。
+`EDGEEVER-BUNDLE.json`。为控制仓库体积，脚本会删掉上游为生产环境输出的
+`*.map` 调试文件（约 33 MB），只保留运行时产物。生成目录不入 Git（其中有
+上游打包的公开 OAuth 客户端标识，会被 GitHub 推送保护拦截）；请先运行脚本
+或从 CI 资源包解压到 `apps/web/public/productivity`，再运行
+`bun run build:web` / `build:desktop`。
+
+`fork-productivity-build.yml` 工作流先 checkout 上游提交 `c81cdef…`，用同一
+脚本构建并上传 `edgeever-super-productivity-bundle` 资源包；随后的 web、
+Windows、macOS 任务下载该资源包后再打包，产出网站、Windows 安装包与
+macOS DMG/ZIP 构件。
 
 相关代码：
 
