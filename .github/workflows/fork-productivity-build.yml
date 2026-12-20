@@ -2,6 +2,12 @@ name: Build EdgeEver Productivity (web + Windows + macOS)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Preview release tag"
+        required: false
+        default: "v2.57.0-productivity.1"
+        type: string
 
 permissions:
   contents: read
@@ -322,3 +328,86 @@ jobs:
             release/desktop/EdgeEver-*-mac-arm64.dmg
             release/desktop/EdgeEver-*-mac-arm64.zip
           if-no-files-found: error
+
+
+  release:
+    name: Publish productivity preview release
+    needs: [web, windows, macos]
+    if: ${{ needs.web.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download website artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: edgeever-productivity-web
+          path: release-src/web
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: edgeever-productivity-windows-x64
+          path: release-src/windows
+
+      - name: Download macOS arm64 artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: edgeever-productivity-macos-arm64
+          path: release-src/macos-arm64
+
+      - name: Download macOS x64 artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: edgeever-productivity-macos-x64
+          path: release-src/macos-x64
+
+      - name: Assemble release assets
+        run: |
+          set -euo pipefail
+          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
+          mkdir -p release-assets
+          (cd release-src/web && zip -qr "$GITHUB_WORKSPACE/release-assets/EdgeEver-${version}-productivity-web.zip" .)
+          cp release-src/windows/* release-assets/
+          cp release-src/macos-arm64/* release-assets/
+          cp release-src/macos-x64/* release-assets/
+          ls -lh release-assets
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Create or update preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-v2.57.0-productivity.1}"
+          notes="$(cat <<'NOTES'
+          ## 效率工作台预览版（Super Productivity 20.4.0）
+
+          - 在 EdgeEver 的网站、macOS 与 Windows 桌面客户端和 Android 客户端中加入「效率 / Productivity」入口。
+          - 工作台内嵌 Super Productivity 20.4.0 完整 Web 应用（MIT）：任务/子任务、项目、标签、Today、Planner、Schedule、Boards、Pomodoro/Flowtime/倒计时、时间统计、习惯、备注、提醒/重复任务、日历集成、Jira/GitHub/GitLab 等 issue 集成、插件与主题、WebDAV/Dropbox/SuperSync 同步等。
+          - 网站包是 `apps/web/dist` 的完整静态站点。请先把网站包部署到你的 EdgeEver 实例，再安装 Android APK（APK 会从 `<实例地址>/productivity/index.html` 加载工作台）。
+          - macOS 为未签名安装包：首次打开请右键 EdgeEver.app → 打开。Windows 为未签名的 x64 Preview 安装包。Android 为 arm64-v8a 签名 APK。
+          - 数据说明：Super Productivity 使用自身的本地 IndexedDB 与同步配置，不写入 EdgeEver 笔记数据库；Web、桌面与 Android 各自独立，跨设备请配置 Super Productivity 设置里的同步。
+          - 已知限制：桌面壳内嵌的是 Super Productivity Web 版（不含其 Electron 托盘、空闲检测、全局快捷键），Android 使用 WebView（不含上游 Capacitor 原生插件）；未接入 iOS 客户端。
+
+          ---
+
+          ## EdgeEver Productivity preview (Super Productivity 20.4.0)
+
+          Embedded Super Productivity workspace on web, macOS/Windows desktop and Android.
+          Deploy the website bundle to your EdgeEver instance before using the Android app.
+          Desktop builds are unsigned. Task data stays in Super Productivity's own local-first store and sync providers; it is not merged into EdgeEver notes.
+          NOTES
+          )"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" release-assets/*               --repo "$GITHUB_REPOSITORY"               --target "$GITHUB_SHA"               --title "EdgeEver 2.57.0 效率工作台预览版"               --notes "$notes"               --prerelease
+          fi

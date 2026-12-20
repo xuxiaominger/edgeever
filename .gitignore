@@ -59,6 +59,11 @@ credentials.json
 # Generated Expo iOS tree; store iOS is apps/ios.
 apps/mobile/ios/
 
+# Generated Super Productivity bundle. Rebuild with
+# `node scripts/build-productivity-bundle.mjs --source <super-productivity checkout>`.
+# CI downloads its freshly built artifact before tests and builds.
+/apps/web/public/productivity/
+
 # Local brand concept and research drafts.
 /assets/brand/edgeever-concept-13.png
 /docs/notion-ai-feature-landscape.en-US.md

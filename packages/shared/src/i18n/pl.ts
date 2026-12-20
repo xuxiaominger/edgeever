@@ -574,6 +574,16 @@ export const pl = {
     desktopInstanceUrlInvalid: "Wpisz prawidłowy adres URL instancji.",
     instanceUrlPlaceholder: "https://demo.edgeever.org",
   },
+  productivity: {
+    navTitle: "Produktywność",
+    pageTitle: "Super Productivity",
+    backToNotes: "Wróć do notatek",
+    reload: "Odśwież obszar produktywności",
+    loading: "Ładowanie obszaru produktywności…",
+    missingTitle: "Obszar produktywności niedostępny",
+    missingDescription: "W tym kompilacie brakuje pakietu Super Productivity. Zbuduj ponownie aplikację webową z pakietem produktywności i spróbuj ponownie.",
+    retry: "Spróbuj ponownie",
+  },
   nav: {
     mobileMain: "Główna nawigacja mobilna",
     home: "Start",

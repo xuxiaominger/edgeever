@@ -628,6 +628,7 @@ export const NotebookPane = ({
   onOpenTags,
   onOpenAssets,
   onOpenTemplates,
+  onOpenProductivity,
   onOpenImport,
   pluginHost,
   onOpenPluginManager,
@@ -669,6 +670,7 @@ export const NotebookPane = ({
   onOpenTags: () => void;
   onOpenAssets: () => void;
   onOpenTemplates: () => void;
+  onOpenProductivity?: () => void;
   onOpenImport?: () => void;
   pluginHost: EdgeEverPluginHost;
   onOpenPluginManager: () => void;
@@ -946,6 +948,13 @@ export const NotebookPane = ({
             label={t("notebookPane.allMemos")}
             onClick={onBackToList}
           />
+          {onOpenProductivity ? (
+            <SidebarNavButton
+              icon={<ListTodo className="h-4 w-4" />}
+              label={t("productivity.navTitle")}
+              onClick={onOpenProductivity}
+            />
+          ) : null}
           {pluginSnapshot.sidebarItems.map((item) => (
             <SidebarNavButton
               key={`${item.pluginId}:${item.id}`}
@@ -1117,6 +1126,13 @@ export const NotebookPane = ({
                 label={t("notebookPane.allMemos")}
                 onClick={onBackToList}
               />
+              {onOpenProductivity ? (
+                <SidebarRailButton
+                  icon={<ListTodo className="h-4 w-4" />}
+                  label={t("productivity.navTitle")}
+                  onClick={onOpenProductivity}
+                />
+              ) : null}
               {pluginSnapshot.sidebarItems.map((item) => (
                 <SidebarRailButton
                   key={`${item.pluginId}:${item.id}`}

@@ -202,6 +202,7 @@ export const WorkspaceApp = ({
     navigateTemplates: navigateWorkspaceTemplates,
     navigateAiPrompts: navigateWorkspaceAiPrompts,
     navigateExecutionCenter: navigateWorkspaceExecutionCenter,
+    navigateProductivity: navigateWorkspaceProductivity,
   } = useWorkspaceRoute();
   const localDataScope = useMemo(
     () => createLocalDataScope(getPersistentDataScopeOrigin(window.location.origin), user?.id),
@@ -3481,6 +3482,7 @@ export const WorkspaceApp = ({
                   onOpenAssets={handleOpenAssets}
                   onOpenTags={handleOpenTags}
                   onOpenTemplates={handleOpenTemplates}
+                  onOpenProductivity={navigateWorkspaceProductivity}
                   onOpenImport={() => noteImport.open(undefined, createMemoNotebookId ?? defaultMemoNotebookId ?? "")}
                   pluginHost={pluginHost}
                   onOpenPluginManager={handleOpenPluginManager}

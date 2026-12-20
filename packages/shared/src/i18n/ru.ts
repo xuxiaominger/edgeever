@@ -585,6 +585,16 @@ export const ru = {
     desktopInstanceUrlInvalid: "Введите корректный URL инстанса.",
     instanceUrlPlaceholder: "https://demo.edgeever.org",
   },
+  productivity: {
+    navTitle: "Продуктивность",
+    pageTitle: "Super Productivity",
+    backToNotes: "Назад к заметкам",
+    reload: "Обновить раздел продуктивности",
+    loading: "Загрузка раздела продуктивности…",
+    missingTitle: "Раздел продуктивности недоступен",
+    missingDescription: "В этой сборке отсутствует пакет Super Productivity. Пересоберите веб-приложение с пакетом продуктивности и повторите попытку.",
+    retry: "Повторить",
+  },
   nav: {
     mobileMain: "Основная навигация",
     home: "Главная",
