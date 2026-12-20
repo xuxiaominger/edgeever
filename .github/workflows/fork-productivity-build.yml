@@ -1,4 +1,4 @@
-name: Build EdgeEver Productivity (web + Windows)
+name: Build EdgeEver Productivity (web + Windows + macOS)
 
 on:
   workflow_dispatch:
@@ -12,8 +12,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  bundle:
+    name: Build Super Productivity bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout EdgeEver
+        uses: actions/checkout@v5
+
+      - name: Checkout Super Productivity 20.4.0
+        uses: actions/checkout@v5
+        with:
+          repository: super-productivity/super-productivity
+          ref: c81cdef6d4e04045575a14518c70b9aa2e1f5429
+          path: .super-productivity-source
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+
+      - name: Build the Super Productivity bundle
+        run: node scripts/build-productivity-bundle.mjs --source .super-productivity-source
+
+      - name: Verify the generated bundle
+        run: |
+          set -euo pipefail
+          test -f apps/web/public/productivity/index.html
+          grep -q '<title>Super Productivity</title>' apps/web/public/productivity/index.html
+          test -f apps/web/public/productivity/EDGEEVER-BUNDLE.json
+
+      - name: Upload the Super Productivity bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-super-productivity-bundle
+          path: apps/web/public/productivity
+          if-no-files-found: error
+          retention-days: 14
+
   web:
     name: Verify and build website
+    needs: bundle
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -36,6 +76,12 @@ jobs:
             fi
             sleep "$((15 * attempt))"
           done
+
+      - name: Download Super Productivity bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: edgeever-super-productivity-bundle
+          path: apps/web/public/productivity
 
       - name: Type check web and shared code
         run: bun run typecheck
@@ -72,7 +118,7 @@ jobs:
 
   windows:
     name: Windows x64 Preview
-    needs: web
+    needs: bundle
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -123,6 +169,12 @@ jobs:
             Start-Sleep -Seconds (15 * $attempt)
           }
 
+      - name: Download Super Productivity bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: edgeever-super-productivity-bundle
+          path: apps/web/public/productivity
+
       - name: Build Web renderer for desktop
         env:
           EDGE_EVER_DESKTOP_BUILD: "1"
@@ -142,7 +194,7 @@ jobs:
         run: |
           $productivityIndex = "release/desktop/win-unpacked/resources/web/productivity/index.html"
           if (-not (Test-Path $productivityIndex)) { throw "The Windows package is missing the productivity bundle" }
-          if (-not (Select-String -Path $productivityIndex -Pattern '<title>Super Productivity</title>' -SimpleMatch -Quiet)) { throw "The windows productivity bundle has an unexpected entry document" }
+          if (-not (Select-String -Path $productivityIndex -Pattern '<title>Super Productivity</title>' -SimpleMatch -Quiet)) { throw "The Windows productivity bundle has an unexpected entry document" }
           if (-not (Get-ChildItem -Path "release/desktop" -Filter "EdgeEver-*-windows-x64.exe")) { throw "The Windows installer was not produced" }
 
       - name: Upload Windows installer
@@ -154,3 +206,119 @@ jobs:
             release/desktop/latest.yml
           if-no-files-found: error
           retention-days: 14
+
+  macos:
+    name: macOS arm64 + x64
+    needs: bundle
+    runs-on: macos-26-intel
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-macos-universal-bun-${{ hashFiles('bun.lock') }}
+
+      - name: Cache Rust dependencies and sidecar builds
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/desktop-sidecar/target
+          key: ${{ runner.os }}-macos-universal-rust-${{ hashFiles('crates/desktop-sidecar/Cargo.lock', 'crates/desktop-sidecar/**/*.rs') }}
+          restore-keys: |
+            ${{ runner.os }}-macos-universal-rust-
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+          key: ${{ runner.os }}-macos-universal-electron-${{ hashFiles('bun.lock', 'apps/desktop/package.json') }}
+
+      - name: Install dependencies
+        run: |
+          for attempt in 1 2 3; do
+            if bun install --frozen-lockfile; then
+              exit 0
+            fi
+            if [[ "$attempt" = "3" ]]; then
+              exit 1
+            fi
+            sleep "$((15 * attempt))"
+          done
+
+      - name: Download Super Productivity bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: edgeever-super-productivity-bundle
+          path: apps/web/public/productivity
+
+      - name: Build Web renderer
+        env:
+          EDGE_EVER_DESKTOP_BUILD: "1"
+        run: bun run build:web
+
+      - name: Build Rust sidecar (x64)
+        run: bun run build:desktop:sidecar
+
+      - name: Package unsigned macOS app (x64)
+        env:
+          EDGE_EVER_DESKTOP_ARCH: x64
+        run: bun scripts/run-desktop-builder.mjs --publish never
+
+      - name: Upload x64 macOS artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-productivity-macos-x64
+          path: |
+            release/desktop/EdgeEver-*-mac-x64.dmg
+            release/desktop/EdgeEver-*-mac-x64.zip
+          if-no-files-found: error
+
+      - name: Install arm64 Rust target
+        run: rustup target add aarch64-apple-darwin
+
+      - name: Build Rust sidecar (arm64 cross-compile)
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path crates/desktop-sidecar/Cargo.toml --release --target aarch64-apple-darwin
+          mkdir -p crates/desktop-sidecar/target/release
+          cp crates/desktop-sidecar/target/aarch64-apple-darwin/release/edgeever-sidecar \
+            crates/desktop-sidecar/target/release/edgeever-sidecar
+
+      - name: Package unsigned macOS app (arm64)
+        env:
+          EDGE_EVER_DESKTOP_ARCH: arm64
+        run: bun scripts/run-desktop-builder.mjs --publish never
+
+      - name: Verify arm64 binaries
+        run: |
+          set -euo pipefail
+          app="release/desktop/mac-arm64/EdgeEver.app"
+          file "$app/Contents/MacOS/EdgeEver" | grep -q 'arm64'
+          file "$app/Contents/Resources/sidecar/edgeever-sidecar" | grep -q 'arm64'
+          test -f "$app/Contents/Resources/web/productivity/index.html"
+          grep -q '<title>Super Productivity</title>' "$app/Contents/Resources/web/productivity/index.html"
+
+      - name: Upload arm64 macOS artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-productivity-macos-arm64
+          path: |
+            release/desktop/EdgeEver-*-mac-arm64.dmg
+            release/desktop/EdgeEver-*-mac-arm64.zip
+          if-no-files-found: error
