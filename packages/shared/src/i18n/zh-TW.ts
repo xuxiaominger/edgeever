@@ -585,6 +585,16 @@ export const zhTW = {
     desktopInstanceUrlInvalid: "請輸入有效的例項地址。",
     instanceUrlPlaceholder: "https://demo.edgeever.org",
   },
+  productivity: {
+    navTitle: "效率",
+    pageTitle: "Super Productivity",
+    backToNotes: "返回筆記",
+    reload: "重新整理效率工作台",
+    loading: "正在載入效率工作台…",
+    missingTitle: "效率工作台不可用",
+    missingDescription: "此建置缺少 Super Productivity 資源包。請重新建置包含效率資源包的 Web 應用程式後再試。",
+    retry: "重試",
+  },
   nav: {
     mobileMain: "移動端主導航",
     home: "首頁",

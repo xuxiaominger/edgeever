@@ -15,6 +15,7 @@ import { uploadMobileResource } from "../lib/mobile-resource-upload";
 import type { ListMemosResponse, MemoFilterMode, MemoSortMode } from "@edgeever/client/mobile";
 import {
   ActivityIndicator,
+  CheckSquare,
   Home,
   Plus,
   UserRound,
@@ -77,6 +78,7 @@ import {
 import { beginEditorStartup, markStartup } from "../lib/startup-performance";
 import MobileWebClipCapture from "../components/MobileWebClipCapture";
 import { MobileCreateChoiceModal, MobileTemplatePickerModal } from "../components/MobileTemplatePicker";
+import { ProductivityScreen } from "./ProductivityScreen";
 import { useMobileTheme } from "../lib/mobile-theme";
 import { useMobileUpdateAvailable } from "../lib/mobile-update";
 import { type MobileCreateMemoSeed } from "../lib/mobile-templates";
@@ -138,7 +140,7 @@ const removeStagedWeChatFile = (entry: File | Directory) => {
     // Android may have already reclaimed the cache.
   }
 };
-type MobileView = "notes" | "settings";
+type MobileView = "notes" | "productivity" | "settings";
 type MemoView = "notebook" | "trash";
 type RichEditingSession = {
   draft: MobileMemoDraft | null;
@@ -537,6 +539,15 @@ export const WorkspaceScreen = ({
       setMemoView("notebook");
       setActiveNotebookId(ALL_NOTES_ID);
     }
+  };
+
+  const openProductivity = () => {
+    setSearchText("");
+    setActiveView("productivity");
+  };
+
+  const closeProductivity = () => {
+    setActiveView("notes");
   };
 
   const closeDetail = () => {
@@ -1520,6 +1531,10 @@ export const WorkspaceScreen = ({
         />
       ) : null}
 
+      {activeView === "productivity" ? (
+        <ProductivityScreen baseUrl={session?.baseUrl ?? ""} onClose={closeProductivity} />
+      ) : null}
+
       <MemoDetailModal
         editingSession={richEditingSession}
         imageCompressionEnabled={imageCompressionEnabled}
@@ -1760,6 +1775,12 @@ export const WorkspaceScreen = ({
           icon={<Home color={activeView === "notes" ? styles.bottomNavIconActive.color : styles.bottomNavText.color} size={20} />}
           label="首页"
           onPress={showAllNotes}
+        />
+        <BottomNavItem
+          active={activeView === "productivity"}
+          icon={<CheckSquare color={activeView === "productivity" ? styles.bottomNavIconActive.color : styles.bottomNavText.color} size={20} />}
+          label={getMobileCatalog(resolvedLocale).productivity.navTitle}
+          onPress={openProductivity}
         />
         <Pressable
           accessibilityLabel="新建笔记"

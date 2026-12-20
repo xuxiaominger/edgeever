@@ -724,6 +724,16 @@ export const es = {
     "desktopInstanceUrlInvalid": "Introduce una URL de instancia válida.",
     "instanceUrlPlaceholder": "https://demo.edgeever.org"
   },
+  productivity: {
+    navTitle: "Productividad",
+    pageTitle: "Super Productivity",
+    backToNotes: "Volver a las notas",
+    reload: "Recargar el espacio de productividad",
+    loading: "Cargando el espacio de productividad…",
+    missingTitle: "Espacio de productividad no disponible",
+    missingDescription: "Falta el paquete de Super Productivity en esta compilación. Vuelve a compilar la aplicación web con el paquete de productividad e inténtalo de nuevo.",
+    retry: "Reintentar",
+  },
   "nav": {
     "mobileMain": "Navegación principal móvil",
     "home": "Inicio",

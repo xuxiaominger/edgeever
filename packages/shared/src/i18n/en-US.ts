@@ -566,6 +566,16 @@ export const enUS = {
     desktopInstanceUrlInvalid: "Enter a valid instance URL.",
     instanceUrlPlaceholder: "https://demo.edgeever.org",
   },
+  productivity: {
+    navTitle: "Productivity",
+    pageTitle: "Super Productivity",
+    backToNotes: "Back to notes",
+    reload: "Reload productivity workspace",
+    loading: "Loading productivity workspace…",
+    missingTitle: "Productivity workspace unavailable",
+    missingDescription: "The Super Productivity bundle is missing from this build. Rebuild the web app with the productivity bundle, then try again.",
+    retry: "Try again",
+  },
   nav: {
     mobileMain: "Mobile primary navigation",
     home: "Home",

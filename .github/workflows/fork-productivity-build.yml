@@ -1,0 +1,156 @@
+name: Build EdgeEver Productivity (web + Windows)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: edgeever-productivity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Verify and build website
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: |
+          for attempt in 1 2 3; do
+            if bun install --frozen-lockfile; then
+              exit 0
+            fi
+            if [[ "$attempt" = "3" ]]; then
+              exit 1
+            fi
+            sleep "$((15 * attempt))"
+          done
+
+      - name: Type check web and shared code
+        run: bun run typecheck
+
+      - name: Type check mobile code
+        run: bun run typecheck:mobile
+
+      - name: Productivity module tests
+        run: |
+          bun test \
+            apps/web/src/lib/productivity-workspace.test.mjs \
+            apps/mobile/src/lib/productivity-url.test.mjs \
+            apps/web/src/hooks/useWorkspaceRoute.test.mjs \
+            apps/web/src/components/NotebookPane.test.mjs \
+            packages/shared/src/i18n/catalog.test.mjs
+
+      - name: Build website
+        run: bun run build:web
+
+      - name: Verify the website ships Super Productivity
+        run: |
+          set -euo pipefail
+          test -f apps/web/dist/productivity/index.html
+          grep -q '<title>Super Productivity</title>' apps/web/dist/productivity/index.html
+          test -f apps/web/dist/productivity/EDGEEVER-BUNDLE.json
+
+      - name: Upload website artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-productivity-web
+          path: apps/web/dist
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows x64 Preview
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~\AppData\Local\bun\install\cache
+          key: ${{ runner.os }}-x64-bun-${{ hashFiles('bun.lock') }}
+
+      - name: Cache Rust dependencies and sidecar builds
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~\.cargo\registry
+            ~\.cargo\git
+            crates\desktop-sidecar\target
+          key: ${{ runner.os }}-x64-rust-${{ hashFiles('crates/desktop-sidecar/Cargo.lock', 'crates/desktop-sidecar/**/*.rs') }}
+          restore-keys: |
+            ${{ runner.os }}-x64-rust-
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~\AppData\Local\electron\Cache
+            ~\AppData\Local\electron-builder\Cache
+          key: ${{ runner.os }}-x64-electron-${{ hashFiles('bun.lock', 'apps/desktop/package.json') }}
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            bun install --frozen-lockfile
+            $installExitCode = $LASTEXITCODE
+            if ($installExitCode -eq 0) { exit 0 }
+            if ($attempt -eq 3) { exit $installExitCode }
+            Start-Sleep -Seconds (15 * $attempt)
+          }
+
+      - name: Build Web renderer for desktop
+        env:
+          EDGE_EVER_DESKTOP_BUILD: "1"
+        run: bun run build:web
+
+      - name: Build x64 Rust sidecar
+        run: cargo build --manifest-path crates/desktop-sidecar/Cargo.toml --release
+
+      - name: Package unsigned Windows installer
+        env:
+          EDGE_EVER_DESKTOP_ARCH: x64
+          EDGE_EVER_DESKTOP_TARGET: win
+        run: bun scripts/run-desktop-builder.mjs --publish never
+
+      - name: Verify Windows package contains the productivity bundle
+        shell: pwsh
+        run: |
+          $productivityIndex = "release/desktop/win-unpacked/resources/web/productivity/index.html"
+          if (-not (Test-Path $productivityIndex)) { throw "The Windows package is missing the productivity bundle" }
+          if (-not (Select-String -Path $productivityIndex -Pattern '<title>Super Productivity</title>' -SimpleMatch -Quiet)) { throw "The windows productivity bundle has an unexpected entry document" }
+          if (-not (Get-ChildItem -Path "release/desktop" -Filter "EdgeEver-*-windows-x64.exe")) { throw "The Windows installer was not produced" }
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: edgeever-productivity-windows-x64
+          path: |
+            release/desktop/EdgeEver-*-windows-x64.exe
+            release/desktop/latest.yml
+          if-no-files-found: error
+          retention-days: 14

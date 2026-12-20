@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import { classifyLoginError, getLoginProblemMessageKey } from "@/lib/login-error";
 import { EVERNOTE_MIGRATION_PATH } from "@/lib/routes";
+import { PRODUCTIVITY_WORKSPACE_PATH } from "@/lib/productivity-workspace";
 import { syncPublishedNoteBodyFont } from "@/lib/published-note-body-font";
 import { getNoteWindowMemoId } from "@/lib/desktop-note-windows";
 import { ApiRequestError, getMfaChallenge } from "@edgeever/client";
@@ -34,6 +35,7 @@ const PublicSharePage = lazy(() => import("@/components/PublicSharePage").then((
 const PublicTableFormPage = lazy(() => import("@/components/PublicTableFormPage").then((module) => ({ default: module.PublicTableFormPage })));
 const NoteWindowApp = lazy(() => import("@/components/NoteWindowApp").then((module) => ({ default: module.NoteWindowApp })));
 const NotebookSiteManagementPage = lazy(() => import("@/components/NotebookSiteManagementPage").then((module) => ({ default: module.NotebookSiteManagementPage })));
+const ProductivityWorkspacePage = lazy(() => import("@/components/ProductivityWorkspacePage").then((module) => ({ default: module.ProductivityWorkspacePage })));
 
 const AuthLoadingScreen = ({ title = "EdgeEver", detail }: { title?: string; detail?: string }) => (
   <div className="flex h-[100dvh] items-center justify-center bg-slate-50 px-6 text-center text-slate-700">
@@ -63,7 +65,7 @@ const EvernoteMigrationRoute = () => {
   );
 };
 
-const AuthenticatedWorkspace = ({ siteManagement = false }: { siteManagement?: boolean }) => {
+const AuthenticatedWorkspace = ({ siteManagement = false, productivity = false }: { siteManagement?: boolean; productivity?: boolean }) => {
   const queryClient = useQueryClient();
   const { t, i18n } = useTranslation();
   const desktopBridge = window.edgeeverDesktop;
@@ -310,14 +312,20 @@ const AuthenticatedWorkspace = ({ siteManagement = false }: { siteManagement?: b
         </div>
       )}
       <Suspense fallback={<AuthLoadingScreen />}>
-        {siteManagement ? <NotebookSiteManagementPage /> : <WorkspaceApp
-          key={JSON.stringify([getConfiguredDesktopApiBaseUrl(), session.user?.id])}
-          authRequired={session.authRequired}
-          demoMode={session.demoMode}
-          isLoggingOut={logoutMutation.isPending}
-          user={session.user}
-          onLogout={() => logoutMutation.mutate()}
-        />}
+        {productivity ? (
+          <ProductivityWorkspacePage />
+        ) : siteManagement ? (
+          <NotebookSiteManagementPage />
+        ) : (
+          <WorkspaceApp
+            key={JSON.stringify([getConfiguredDesktopApiBaseUrl(), session.user?.id])}
+            authRequired={session.authRequired}
+            demoMode={session.demoMode}
+            isLoggingOut={logoutMutation.isPending}
+            user={session.user}
+            onLogout={() => logoutMutation.mutate()}
+          />
+        )}
       </Suspense>
     </>
   );
@@ -359,6 +367,7 @@ export const App = () => {
           <Route path="/templates" element={<AuthenticatedWorkspace />} />
           <Route path="/ai-prompts" element={<AuthenticatedWorkspace />} />
           <Route path="/execution-center" element={<AuthenticatedWorkspace />} />
+          <Route path={PRODUCTIVITY_WORKSPACE_PATH} element={<AuthenticatedWorkspace productivity />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <PwaUpdateNotice />

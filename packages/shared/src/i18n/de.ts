@@ -724,6 +724,16 @@ export const de = {
     "desktopInstanceUrlInvalid": "Gib eine gültige Instanz-URL ein.",
     "instanceUrlPlaceholder": "https://demo.edgeever.org"
   },
+  productivity: {
+    navTitle: "Produktivität",
+    pageTitle: "Super Productivity",
+    backToNotes: "Zurück zu den Notizen",
+    reload: "Produktivitätsbereich neu laden",
+    loading: "Produktivitätsbereich wird geladen…",
+    missingTitle: "Produktivitätsbereich nicht verfügbar",
+    missingDescription: "Das Super-Productivity-Paket fehlt in diesem Build. Erstelle die Web-App erneut mit dem Produktivitätspaket und versuche es dann noch einmal.",
+    retry: "Erneut versuchen",
+  },
   "nav": {
     "mobileMain": "Mobile Hauptnavigation",
     "home": "Startseite",

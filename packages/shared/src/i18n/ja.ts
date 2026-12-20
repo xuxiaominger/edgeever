@@ -574,6 +574,16 @@ export const ja = {
     desktopInstanceUrlInvalid: "有効なインスタンス URL を入力してください。",
     instanceUrlPlaceholder: "https://demo.edgeever.org",
   },
+  productivity: {
+    navTitle: "生産性",
+    pageTitle: "Super Productivity",
+    backToNotes: "ノートに戻る",
+    reload: "生産性ワークスペースを再読み込み",
+    loading: "生産性ワークスペースを読み込み中…",
+    missingTitle: "生産性ワークスペースを利用できません",
+    missingDescription: "このビルドには Super Productivity バンドルが含まれていません。生産性バンドルを含めて Web アプリを再ビルドしてから、もう一度お試しください。",
+    retry: "再試行",
+  },
   nav: {
     mobileMain: "モバイルのメインナビゲーション",
     home: "ホーム",
