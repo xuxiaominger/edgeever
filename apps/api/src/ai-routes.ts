@@ -19,6 +19,7 @@ import {
   isAiModelCapabilityStale,
   planAiGenerationOutputBudget,
   resolveAiModelOutputBudget,
+  renderTemplateTitle,
   promptNeedsTargetLanguage,
   promptNeedsTone,
   type AiAction,
@@ -171,6 +172,7 @@ const resolveAiGenerateFields = async (context: AppContext, input: {
   action: AiAction;
   promptId?: string;
   locale?: string;
+  timeZone?: string;
   instruction?: string;
   targetLanguage?: AiTargetLanguage;
   tone?: AiTone;
@@ -213,10 +215,30 @@ const resolveAiGenerateFields = async (context: AppContext, input: {
       input.locale,
     )
     || undefined;
+  // AI prompts can reuse the template-title date syntax ({{date}}, {{time}},
+  // {{weekday}}, {{date:FORMAT}}). A browser request reaches Cloudflare with the
+  // visitor's IANA zone in request.cf.timezone; prefer an explicitly supplied
+  // zone and fall back to the runtime zone for local/self-hosted servers.
+  const requestCf = (context.req.raw as Request & { cf?: { timezone?: unknown } }).cf;
+  const timeZone = input.timeZone?.trim()
+    || (typeof requestCf?.timezone === "string" ? requestCf.timezone.trim() : "")
+    || (() => {
+      try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; }
+      catch { return undefined; }
+    })();
+  const renderedInstruction = instruction
+    ? renderTemplateTitle(instruction, {
+      now: new Date(),
+      locale: input.locale,
+      timeZone,
+      // Keep a literal {{title}} token intact in AI instructions.
+      templateName: "{{title}}",
+    })
+    : undefined;
 
   return {
     action,
-    instruction,
+    instruction: renderedInstruction,
     targetLanguage: needsTargetLanguage ? input.targetLanguage : undefined,
     tone: needsTone ? input.tone : undefined,
     contentMarkdown: input.contentMarkdown,

@@ -503,6 +503,8 @@ export const AiGenerateSchema = z.object({
   action: z.enum(AI_ACTIONS),
   promptId: z.string().trim().min(1).max(200).optional(),
   locale: z.string().trim().min(2).max(35).optional(),
+  /** Optional IANA time zone used to resolve {{date}}/{{time}} placeholders in prompt instructions. */
+  timeZone: z.string().trim().min(1).max(64).optional(),
   title: z.string().trim().max(160).default(""),
   contentMarkdown: z.string().max(300_000),
   stream: z.boolean().default(false),
