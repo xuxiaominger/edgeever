@@ -1,5 +1,7 @@
 import {
+  AI_TODO_INSTRUCTION_PROMPT,
   DEFAULT_AI_PROMPT_SEEDS,
+  aiTodoInstructionPromptId,
   defaultAiPromptId,
 } from "@edgeever/shared/ai-prompt-seeds";
 import {
@@ -118,6 +120,25 @@ export const createWorkspaceDefaultSeedStatements = (
     now,
     ...guard.bindings,
   )),
+  db.prepare(
+    `INSERT OR IGNORE INTO ai_prompt_templates (
+       id, workspace_id, seed_key, action, parameter_kind, result_mode,
+       name, description, instruction,
+       name_customized, description_customized, instruction_customized,
+       created_at, updated_at
+     ) SELECT ?, ?, NULL, 'custom', ?, ?, ?, ?, ?, 1, 1, 1, ?, ? WHERE ${guard.sql}`,
+  ).bind(
+    aiTodoInstructionPromptId(workspaceId),
+    workspaceId,
+    AI_TODO_INSTRUCTION_PROMPT.parameterKind,
+    AI_TODO_INSTRUCTION_PROMPT.resultMode,
+    AI_TODO_INSTRUCTION_PROMPT.name,
+    AI_TODO_INSTRUCTION_PROMPT.description,
+    AI_TODO_INSTRUCTION_PROMPT.instruction,
+    now,
+    now,
+    ...guard.bindings,
+  ),
 ];
 
 // Workspaces created before their user has signed in (a fresh installation's
