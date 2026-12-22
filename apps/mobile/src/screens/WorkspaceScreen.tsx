@@ -569,6 +569,12 @@ export const WorkspaceScreen = ({
     }
   }, [dataScope]);
 
+  // On every app start, reschedule reminders and refresh the home-screen widget
+  // from the local mirror — not only after a note has just been saved.
+  useEffect(() => {
+    void refreshReminderNotifications();
+  }, [refreshReminderNotifications]);
+
   // Tapping a reminder notification opens its note, not just the app.
   useReminderNotificationResponse(useCallback((memoId: string) => {
     setImageShareFromList(false);

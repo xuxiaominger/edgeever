@@ -69,16 +69,3 @@ export const buildAndroidReminderWidgetPayload = (
     reminders,
   };
 };
-
-/** Best effort: widget/alarm failures must never break note sync. */
-export const syncAndroidReminderWidget = (
-  memos: readonly MemoDetail[],
-  now = Date.now(),
-): boolean => {
-  if (Platform.OS !== "android") return false;
-  try {
-    return syncAndroidReminderWidgetNative(JSON.stringify(buildAndroidReminderWidgetPayload(memos, now)));
-  } catch {
-    return false;
-  }
-};
