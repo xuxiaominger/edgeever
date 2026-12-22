@@ -82,6 +82,7 @@ import { MobileCreateChoiceModal, MobileTemplatePickerModal } from "../component
 import { ProductivityScreen } from "./ProductivityScreen";
 import { listLocalTodoMemos } from "../lib/local-mirror";
 import { syncReminderNotifications } from "../lib/reminder-notifications";
+import { syncAndroidReminderWidget } from "../lib/reminder-widget";
 import { useReminderNotificationResponse } from "../hooks/useReminderNotificationResponse";
 import { useMobileTheme } from "../lib/mobile-theme";
 import { useMobileUpdateAvailable } from "../lib/mobile-update";
@@ -559,7 +560,10 @@ export const WorkspaceScreen = ({
   const refreshReminderNotifications = useCallback(async () => {
     try {
       const todoMemos = await listLocalTodoMemos(dataScope);
-      if (todoMemos) await syncReminderNotifications(todoMemos.memos);
+      if (todoMemos) {
+        await syncReminderNotifications(todoMemos.memos);
+        syncAndroidReminderWidget(todoMemos.memos);
+      }
     } catch {
       // Reminder scheduling is best-effort and must not affect note editing.
     }
