@@ -463,6 +463,34 @@ export const createDesktopRepository = (): EdgeEverRepository => ({
     }
   },
 
+  /**
+   * Relationship graph source on desktop: page through the sidecar mirror in
+   * one pass (200 per page, one detail read per note). Trash is excluded here
+   * because the sidecar list API separates it; the graph still shows links to
+   * deleted notes as missing nodes.
+   */
+  listGraphMemos: async () => {
+    const memos: MemoDetail[] = [];
+    let offset = 0;
+    const limit = 200;
+    while (true) {
+      const page = await request("memo.list", { trash: false, limit, offset });
+      const details = await Promise.all(
+        page.memos.map((summary) =>
+          request("memo.get", { memoId: summary.id, includeDeleted: false })
+            .then((res) => res.memo)
+            .catch(() => null),
+        ),
+      );
+      for (const memo of details) {
+        if (memo && !memo.isDeleted) memos.push(memo);
+      }
+      if (page.memos.length < limit || !page.nextCursor) break;
+      offset += page.memos.length;
+    }
+    return { memos, idMappings: new Map<string, string>() };
+  },
+
   getMemo: async (memoId, includeDeleted = false) => {
     const result = await request("memo.get", { memoId, includeDeleted });
     return { memo: await repairDisplayedMemo(result.memo) };

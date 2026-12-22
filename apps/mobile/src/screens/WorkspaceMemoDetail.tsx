@@ -1625,7 +1625,7 @@ export const MemoDetailModal = ({
                 }}
                 onOutlineChange={isEditing || isVisualDiagram ? undefined : handleOutlineChange}
                 onReaderScroll={isEditing ? undefined : handleReaderScroll}
-                onOpenMemo={isEditing ? undefined : handleOpenLinkedMemo}
+                onOpenMemo={handleOpenLinkedMemo}
                 onResourcePress={isEditing ? editor.selectResource : onResourcePress}
                 onSearchMemos={searchLinkMemos}
                 onSearchResult={async (count, _index, resultQuery) => {

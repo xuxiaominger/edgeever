@@ -8,6 +8,7 @@ export const WORKSPACE_TEMPLATES_PATH = "/templates";
 export const WORKSPACE_AI_PROMPTS_PATH = "/ai-prompts";
 export const WORKSPACE_EXECUTION_CENTER_PATH = "/execution-center";
 export const WORKSPACE_PRODUCTIVITY_PATH = "/productivity";
+export const WORKSPACE_GRAPH_PATH = "/graph";
 export const WORKSPACE_TRASH_SEARCH = "?view=trash";
 
 export type WorkspaceRouteState = {
@@ -19,6 +20,7 @@ export type WorkspaceRouteState = {
   isAiPrompts: boolean;
   isExecutionCenter: boolean;
   isProductivity: boolean;
+  isGraph: boolean;
   isTrash: boolean;
   mobileEditorReturnMemoId: string | null;
 };
@@ -32,6 +34,7 @@ export const resolveWorkspaceRoute = (pathname: string, search: string): Workspa
   isAiPrompts: pathname === WORKSPACE_AI_PROMPTS_PATH,
   isExecutionCenter: pathname === WORKSPACE_EXECUTION_CENTER_PATH,
   isProductivity: pathname === WORKSPACE_PRODUCTIVITY_PATH,
+  isGraph: pathname === WORKSPACE_GRAPH_PATH,
   isTrash: pathname === "/" && search === WORKSPACE_TRASH_SEARCH,
   mobileEditorReturnMemoId: new URLSearchParams(search).get(MOBILE_EDITOR_RETURN_PARAM),
 });
@@ -75,6 +78,9 @@ export const useWorkspaceRoute = () => {
   const navigateProductivity = useCallback(() => {
     if (!route.isProductivity) navigate(WORKSPACE_PRODUCTIVITY_PATH);
   }, [navigate, route.isProductivity]);
+  const navigateGraph = useCallback(() => {
+    if (!route.isGraph) navigate(WORKSPACE_GRAPH_PATH);
+  }, [navigate, route.isGraph]);
 
   return {
     route,
@@ -85,6 +91,7 @@ export const useWorkspaceRoute = () => {
     navigateAiPrompts,
     navigateExecutionCenter,
     navigateProductivity,
+    navigateGraph,
     navigateTrash,
   };
 };

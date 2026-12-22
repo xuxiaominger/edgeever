@@ -35,6 +35,8 @@ export * from "./memo-content-style";
 export * from "./memo-timestamps";
 export * from "./memo-template-seeds";
 export * from "./note-links";
+export * from "./note-graph";
+export * from "./note-graph-layout";
 export * from "./note-prose";
 export * from "./note-prose-css";
 export * from "./notebooks";

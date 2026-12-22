@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { CheckSquare, FileDown, Folder as NotebookIcon, LayoutList, List, Merge, Paperclip, Star, Tag, Trash2, X } from "lucide-react";
+import { CheckSquare, FileDown, Folder as NotebookIcon, LayoutList, List, Merge, Paperclip, Star, Tag, Trash2, Waypoints, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,6 +72,7 @@ export const MobileListActionsSheet = ({
   onEmptyTrash,
   onOpenAssets,
   onOpenTags,
+  onOpenGraph,
   onOpenTrash,
   onListDensityChange,
   onSortModeChange,
@@ -90,6 +91,7 @@ export const MobileListActionsSheet = ({
   onEmptyTrash: () => void;
   onOpenAssets: () => void;
   onOpenTags: () => void;
+  onOpenGraph: () => void;
   onOpenTrash: () => void;
   onListDensityChange: (value: MemoListDensity) => void;
   onSortModeChange: (value: MemoSortMode) => void;
@@ -184,6 +186,7 @@ export const MobileListActionsSheet = ({
           <div className="my-2 h-px bg-slate-100" />
           <MobileListActionButton icon={<Tag className="h-4 w-4" />} label={t("mobileSheets.tags")} onClick={onOpenTags} />
           <MobileListActionButton icon={<Paperclip className="h-4 w-4" />} label={t("mobileSheets.assets")} onClick={onOpenAssets} />
+          <MobileListActionButton icon={<Waypoints className="h-4 w-4" />} label={t("noteGraph.navTitle")} onClick={onOpenGraph} />
           {view === "trash" ? (
             <MobileListActionButton icon={<Trash2 className="h-4 w-4" />} label={t("mobileSheets.emptyTrash")} onClick={onEmptyTrash} />
           ) : (

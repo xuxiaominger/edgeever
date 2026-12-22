@@ -281,6 +281,40 @@ export const deleteLocalMemo = async (scope: string, memoId: string) => {
   await db.runAsync(`DELETE FROM mobile_memos WHERE scope = ? AND id = ?`, scope, memoId);
 };
 
+/**
+ * Full mirror snapshot for the relationship graph: one SELECT of every note
+ * row (including soft-deleted, flagged isDeleted) plus temporary→remote id
+ * mappings. Returns null before the first mirror sync so callers can populate
+ * it, mirroring the notes list bootstrap.
+ */
+export const listLocalGraphMemos = async (scope: string): Promise<{ memos: MemoDetail[]; idMappings: Map<string, string> } | null> => {
+  if (!(await isMobileLocalMirrorInitialized(scope))) {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM mobile_memos WHERE scope = ?",
+      scope
+    );
+    if (!row || row.count === 0) return null;
+  }
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<StoredMemoRow>(
+    "SELECT data_json FROM mobile_memos WHERE scope = ?",
+    scope
+  );
+  const memos = rows.flatMap((row) => {
+    try {
+      return [JSON.parse(row.data_json) as MemoDetail];
+    } catch {
+      return [];
+    }
+  });
+  const mappings = await db.getAllAsync<{ temporary_id: string; remote_id: string }>(
+    "SELECT temporary_id, remote_id FROM mobile_id_mappings WHERE scope = ?",
+    scope
+  );
+  return { memos, idMappings: new Map(mappings.map((row) => [row.temporary_id, row.remote_id])) };
+};
+
 /** Soft-delete a mirror row so list views hide it without waiting for a remote sync. */
 export const softDeleteLocalMemo = async (scope: string, memoId: string) => {
   const memo = await getLocalMemo(scope, memoId);

@@ -403,6 +403,7 @@ export const MemoListPane = ({
   onOpenNotebookPicker,
   onOpenTags,
   onOpenAssets,
+  onOpenGraph,
   onOpenTrash,
   onBackFromTrash,
   onClearTag,
@@ -488,6 +489,7 @@ export const MemoListPane = ({
   onOpenNotebookPicker: () => void;
   onOpenTags: () => void;
   onOpenAssets: () => void;
+  onOpenGraph: () => void;
   onOpenTrash: () => void;
   onBackFromTrash: () => void;
   onClearTag: () => void;
@@ -1860,6 +1862,10 @@ export const MemoListPane = ({
             onOpenTags={() => {
               setMobileListActionsOpen(false);
               onOpenTags();
+            }}
+            onOpenGraph={() => {
+              setMobileListActionsOpen(false);
+              onOpenGraph();
             }}
             onOpenTrash={() => {
               setMobileListActionsOpen(false);

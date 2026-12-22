@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { MemoSortMode } from "@edgeever/client/mobile";
 import { Modal, ScrollView, View } from "react-native";
-import { Check, CheckSquare, FileText, Folder, Image, List, MoreVertical, Share2, Sparkles, Tag, Trash2, X } from "../components/icons";
+import { Check, CheckSquare, FileText, Folder, Image, List, MoreVertical, Share2, Sparkles, Tag, Trash2, Waypoints, X } from "../components/icons";
 import { Pressable, Text } from "../components/LocalizedText";
 import type { MobileMemoListDensity } from "../lib/preferences";
 import { styles } from "./workspace-styles";
@@ -79,6 +79,7 @@ export const NotesActionsModal = ({
   onClose,
   onEnterSelection,
   onMemoListDensityChange,
+  onOpenGraph,
   onOpenTagFilter,
   onSortModeChange,
   selectionMode,
@@ -93,6 +94,7 @@ export const NotesActionsModal = ({
   onClose: () => void;
   onEnterSelection: () => void;
   onMemoListDensityChange: (density: MobileMemoListDensity) => void;
+  onOpenGraph?: () => void;
   onOpenTagFilter: () => void;
   onSortModeChange: (sortMode: MemoSortMode) => void;
   selectionMode: boolean;
@@ -127,6 +129,14 @@ export const NotesActionsModal = ({
                 label="按标签筛选"
                 onPress={onOpenTagFilter}
               />
+              {onOpenGraph ? (
+                <ActionSheetItem
+                  compact
+                  icon={<Waypoints color="#0f172a" size={18} />}
+                  label="关系图谱"
+                  onPress={onOpenGraph}
+                />
+              ) : null}
               <View style={styles.listActionDivider} />
             </>
           ) : null}

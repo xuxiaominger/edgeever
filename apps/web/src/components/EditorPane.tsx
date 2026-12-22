@@ -1394,6 +1394,17 @@ const RichEditorPane = ({
           return true;
         }
 
+        // Internal note references are navigation controls: a plain primary
+        // click always opens the referenced note, even while editing and
+        // regardless of the external-link modifier preference.
+        const href = target.getAttribute("href");
+        const memoTarget = parseMemoLinkTarget(href);
+        if (shouldOpenInternalNoteLink(event, memoTarget?.memoId ?? null)) {
+          event.preventDefault();
+          onOpenMemo?.(memoTarget!.memoId, memoTarget!.heading ? { heading: memoTarget!.heading } : undefined);
+          return true;
+        }
+
         // Read preference/viewport at click time so settings changes apply without remounting the editor.
         const isMobile =
           typeof window !== "undefined" && window.matchMedia(MOBILE_EDITOR_QUERY).matches;
@@ -1402,8 +1413,6 @@ const RichEditorPane = ({
           return false;
         }
 
-        const href = target.getAttribute("href");
-        const memoTarget = parseMemoLinkTarget(href);
         event.preventDefault();
         if (memoTarget) {
           onOpenMemo?.(memoTarget.memoId, memoTarget.heading ? { heading: memoTarget.heading } : undefined);

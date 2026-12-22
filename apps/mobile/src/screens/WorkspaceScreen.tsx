@@ -19,6 +19,7 @@ import {
   Home,
   Plus,
   UserRound,
+  Waypoints,
 } from "../components/icons";
 import {
   BackHandler,
@@ -113,6 +114,7 @@ import {
 } from "./workspace-memo-cache";
 import { refreshWorkspaceThemeStyles, styles } from "./workspace-styles";
 import { NotesView } from "./WorkspaceNotesView";
+import { GraphScreen } from "./GraphScreen";
 import { SettingsView, type MobileLocaleMode } from "./WorkspaceSettingsView";
 import { MemoDetailModal } from "./WorkspaceMemoDetail";
 import {
@@ -143,7 +145,7 @@ const removeStagedWeChatFile = (entry: File | Directory) => {
     // Android may have already reclaimed the cache.
   }
 };
-type MobileView = "notes" | "productivity" | "settings";
+type MobileView = "notes" | "productivity" | "graph" | "settings";
 type MemoView = "notebook" | "trash";
 type RichEditingSession = {
   draft: MobileMemoDraft | null;
@@ -534,6 +536,16 @@ export const WorkspaceScreen = ({
   const openSettings = () => {
     setSearchText("");
     setActiveView("settings");
+  };
+
+  const openGraph = () => {
+    setSearchText("");
+    clearSelection();
+    setActiveView("graph");
+  };
+
+  const closeGraph = () => {
+    setActiveView("notes");
   };
 
   const closeSettings = () => {
@@ -1530,6 +1542,15 @@ export const WorkspaceScreen = ({
         />
       ) : null}
 
+      {activeView === "graph" ? (
+        <GraphScreen
+          client={client}
+          dataScope={dataScope}
+          onClose={closeGraph}
+          onOpenMemo={(memoId) => setSelectedMemoId(memoId)}
+        />
+      ) : null}
+
       {activeView === "settings" ? (
         <SettingsView
           currentUser={session?.user ?? null}
@@ -1737,6 +1758,10 @@ export const WorkspaceScreen = ({
           enterSelectionMode();
         }}
         onMemoListDensityChange={handleMemoListDensityChange}
+        onOpenGraph={() => {
+          setNotesActionsOpen(false);
+          openGraph();
+        }}
         onOpenTagFilter={() => {
           setNotesActionsOpen(false);
           setTagFilterPickerOpen(true);
@@ -1809,6 +1834,12 @@ export const WorkspaceScreen = ({
           icon={<CheckSquare color={activeView === "productivity" ? styles.bottomNavIconActive.color : styles.bottomNavText.color} size={20} />}
           label={getMobileCatalog(resolvedLocale).productivity.navTitle}
           onPress={openProductivity}
+        />
+        <BottomNavItem
+          active={activeView === "graph"}
+          icon={<Waypoints color={activeView === "graph" ? styles.bottomNavIconActive.color : styles.bottomNavText.color} size={20} />}
+          label="图谱"
+          onPress={openGraph}
         />
         <Pressable
           accessibilityLabel="新建笔记"

@@ -43,6 +43,7 @@ import {
   Upload,
   Workflow,
   Users,
+  Waypoints,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -627,6 +628,7 @@ export const NotebookPane = ({
   showSharedWithMe = false,
   onOpenTags,
   onOpenAssets,
+  onOpenGraph,
   onOpenTemplates,
   onOpenProductivity,
   onOpenImport,
@@ -669,6 +671,7 @@ export const NotebookPane = ({
   showSharedWithMe?: boolean;
   onOpenTags: () => void;
   onOpenAssets: () => void;
+  onOpenGraph: () => void;
   onOpenTemplates: () => void;
   onOpenProductivity?: () => void;
   onOpenImport?: () => void;
@@ -865,9 +868,10 @@ export const NotebookPane = ({
       </header>
 
       <TooltipProvider delayDuration={0} skipDelayDuration={0}>
-        <nav className="grid shrink-0 grid-cols-2 gap-0.5 border-b border-slate-100 px-2 py-1 sm:grid-cols-3 lg:grid-cols-5" aria-label={t("notebookPane.secondaryEntries")}>
+        <nav className="grid shrink-0 grid-cols-3 gap-0.5 border-b border-slate-100 px-2 py-1 sm:grid-cols-3 lg:grid-cols-6" aria-label={t("notebookPane.secondaryEntries")}>
           <SidebarShortcutButton icon={<Tag className="h-4 w-4" />} label={t("mobileSheets.tags")} onClick={onOpenTags} />
           <SidebarShortcutButton icon={<Paperclip className="h-4 w-4" />} label={t("mobileSheets.assets")} onClick={onOpenAssets} />
+          <SidebarShortcutButton icon={<Waypoints className="h-4 w-4" />} label={t("noteGraph.navTitle")} onClick={onOpenGraph} />
           {showTemplateEntry && <SidebarShortcutButton icon={<LayoutTemplate className="h-4 w-4" />} label={t("nav.templates")} onClick={onOpenTemplates} />}
           <PluginToolbarMenu
             host={pluginHost}
@@ -1162,6 +1166,7 @@ export const NotebookPane = ({
               />
               <SidebarRailButton icon={<Tag className="h-4 w-4" />} label={t("mobileSheets.tags")} onClick={onOpenTags} />
               <SidebarRailButton icon={<Paperclip className="h-4 w-4" />} label={t("mobileSheets.assets")} onClick={onOpenAssets} />
+              <SidebarRailButton icon={<Waypoints className="h-4 w-4" />} label={t("noteGraph.navTitle")} onClick={onOpenGraph} />
               {showTemplateEntry ? (
                 <SidebarRailButton icon={<LayoutTemplate className="h-4 w-4" />} label={t("nav.templates")} onClick={onOpenTemplates} />
               ) : null}

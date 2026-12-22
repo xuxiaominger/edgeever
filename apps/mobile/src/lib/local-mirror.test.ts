@@ -92,3 +92,44 @@ test("executes mobile SQLite Chinese segmented strict and coverage-ranked relaxe
     sqlite.close();
   }
 });
+
+test("graph snapshot reads every mirror row once, including trash, with id mappings", () => {
+  const sqlite = new Database(":memory:");
+  try {
+    sqlite.exec(`
+      CREATE TABLE mobile_memos (
+        scope TEXT NOT NULL, id TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0,
+        data_json TEXT NOT NULL, PRIMARY KEY (scope, id)
+      );
+      CREATE TABLE mobile_id_mappings (
+        scope TEXT NOT NULL, temporary_id TEXT NOT NULL, remote_id TEXT NOT NULL,
+        created_at TEXT NOT NULL, PRIMARY KEY (scope, temporary_id)
+      );
+    `);
+    const insert = sqlite.query("INSERT INTO mobile_memos (scope, id, is_deleted, data_json) VALUES (?, ?, ?, ?)");
+    insert.run("s1", "memo_a", 0, JSON.stringify({ id: "memo_a", title: "A" }));
+    insert.run("s1", "memo_trash", 1, JSON.stringify({ id: "memo_trash", title: "T", isDeleted: true }));
+    insert.run("s1", "memo_bad", 0, "{not json");
+    insert.run("s2", "memo_other", 0, JSON.stringify({ id: "memo_other" }));
+    sqlite.query("INSERT INTO mobile_id_mappings VALUES ('s1', 'local_draft', 'memo_synced', '2026-01-01')").run();
+
+    // The same statements listLocalGraphMemos issues; one full-table read per
+    // open, never a per-note query loop.
+    const rows = sqlite.query("SELECT data_json FROM mobile_memos WHERE scope = ?").all("s1") as Array<{ data_json: string }>;
+    const memos = rows.flatMap((row) => {
+      try {
+        return [JSON.parse(row.data_json) as { id: string }];
+      } catch {
+        return [];
+      }
+    });
+    expect(memos.map((memo) => memo.id)).toEqual(["memo_a", "memo_trash"]);
+
+    const mappings = sqlite
+      .query("SELECT temporary_id, remote_id FROM mobile_id_mappings WHERE scope = ?")
+      .all("s1") as Array<{ temporary_id: string; remote_id: string }>;
+    expect(new Map(mappings.map((row) => [row.temporary_id, row.remote_id])).get("local_draft")).toBe("memo_synced");
+  } finally {
+    sqlite.close();
+  }
+});

@@ -10,6 +10,7 @@ describe("workspace route resolution", () => {
       isTemplates: false,
       isAiPrompts: false,
       isExecutionCenter: false,
+      isGraph: false,
     });
     expect(resolveWorkspaceRoute("/", "?view=trash").isTrash).toBe(true);
     expect(resolveWorkspaceRoute("/settings", "").isSettings).toBe(true);
@@ -18,6 +19,7 @@ describe("workspace route resolution", () => {
     expect(resolveWorkspaceRoute("/templates", "").isTemplates).toBe(true);
     expect(resolveWorkspaceRoute("/ai-prompts", "").isAiPrompts).toBe(true);
     expect(resolveWorkspaceRoute("/execution-center", "").isExecutionCenter).toBe(true);
+    expect(resolveWorkspaceRoute("/graph", "").isGraph).toBe(true);
   });
 
   test("only treats the canonical trash query as trash", () => {

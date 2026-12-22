@@ -323,6 +323,13 @@
     --scrollbar-thumb-hover: rgb(115 115 115 / 0.42);
     --search-match: rgb(254 240 138 / 0.8);
     --search-match-active: rgb(251 191 36 / 0.9);
+    /* Internal note references read as violet, bold and tappable everywhere. */
+    --note-link-text: #6d28d9;
+    --note-link-text-hover: #5b21b6;
+    --note-link-bg: #f5f3ff;
+    --note-link-bg-hover: #ede9fe;
+    --note-link-border: #ddd6fe;
+    --note-link-border-hover: #c4b5fd;
     --switch-thumb: #ffffff;
     --switch-track-on: #525252;
     --switch-thumb-on: #ffffff;
@@ -445,6 +452,12 @@
   --scrollbar-thumb-hover: rgb(145 145 145 / 0.55);
   --search-match: rgb(22 160 110 / 0.32);
   --search-match-active: rgb(36 185 134 / 0.48);
+  --note-link-text: #c4b5fd;
+  --note-link-text-hover: #ddd6fe;
+  --note-link-bg: rgb(109 40 217 / 0.16);
+  --note-link-bg-hover: rgb(109 40 217 / 0.28);
+  --note-link-border: rgb(139 92 246 / 0.35);
+  --note-link-border-hover: rgb(167 139 250 / 0.55);
   --switch-thumb: #f0f0f0;
   --switch-track-on: #e8e8e8;
   --switch-thumb-on: #121315;

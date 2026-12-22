@@ -487,14 +487,14 @@
   gap: 0.2rem;
   max-width: min(100%, 32rem);
   padding: 0.03rem 0.32rem 0.05rem;
-  border: 1px solid rgb(var(--slate-200-rgb));
+  border: 1px solid var(--note-link-border);
   border-radius: 0.35rem;
-  background: rgb(var(--slate-100-rgb));
-  color: rgb(var(--slate-700-rgb));
+  background: var(--note-link-bg);
+  color: var(--note-link-text);
   font-size: 0.9em;
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, rgb(var(--slate-500-rgb)) 55%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--note-link-text) 55%, transparent);
   text-underline-offset: 2px;
   vertical-align: baseline;
   cursor: pointer;
@@ -512,10 +512,10 @@
 
 .ProseMirror a.edgeever-note-link:hover,
 .ProseMirror a[href^="#memo="]:hover {
-  color: rgb(var(--slate-950-rgb));
-  border-color: rgb(var(--slate-300-rgb));
-  background: rgb(var(--slate-200-rgb));
-  text-decoration-color: rgb(var(--slate-950-rgb));
+  color: var(--note-link-text-hover);
+  border-color: var(--note-link-border-hover);
+  background: var(--note-link-bg-hover);
+  text-decoration-color: var(--note-link-text-hover);
   box-shadow: none;
 }
 
@@ -574,9 +574,9 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgb(var(--slate-900-rgb));
+  color: var(--note-link-text);
   font-size: 0.94rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.35;
   text-decoration: none;
   overflow: hidden;
@@ -594,7 +594,7 @@
 .ProseMirror p.edgeever-note-card-paragraph > a[href^="#memo="]:hover {
   border: 0;
   background: transparent;
-  color: rgb(var(--slate-950-rgb));
+  color: var(--note-link-text-hover);
   text-decoration: none;
 }
 

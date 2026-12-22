@@ -368,6 +368,7 @@ export const App = () => {
           <Route path="/ai-prompts" element={<AuthenticatedWorkspace />} />
           <Route path="/execution-center" element={<AuthenticatedWorkspace />} />
           <Route path={PRODUCTIVITY_WORKSPACE_PATH} element={<AuthenticatedWorkspace productivity />} />
+          <Route path="/graph" element={<AuthenticatedWorkspace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <PwaUpdateNotice />

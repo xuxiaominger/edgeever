@@ -50,6 +50,8 @@ import {
   putLocalMemoUpdate,
   restoreLocalMemo,
   syncLocalMirror,
+  listLocalGraphMemos,
+  listLocalGraphIdMappings,
   type LocalMemoListParams,
   type LocalMemoListResponse,
   type LocalMemoOrder,
@@ -108,6 +110,11 @@ export type EdgeEverRepository = {
   listMemos(params: LocalMemoListParams): Promise<LocalMemoListResponse>;
   /** Optional local-store fast path returning non-deleted memos that contain task items. */
   listTodoMemos?(): Promise<{ memos: MemoDetail[] }>;
+  /**
+   * Full local snapshot for the relationship graph: every mirrored note
+   * (including trash, flagged isDeleted) plus temporary→remote id mappings.
+   */
+  listGraphMemos?(): Promise<{ memos: MemoDetail[]; idMappings: Map<string, string> }>;
   getMemo(memoId: string, includeDeleted?: boolean): Promise<{ memo: MemoDetail }>;
   /** Local-first batch metadata and validity check for referenced memo links. */
   resolveMemoLinks?(memoIds: string[], options?: ResolveMemoLinksOptions): Promise<Record<string, NoteLinkResolution>>;
@@ -601,6 +608,24 @@ export const createWebRepository = (scope: string): EdgeEverRepository => {
     const synced = await listLocalTodoMemos(scope);
     if (synced) return synced;
     throw new Error("productivity_todo_memos_unavailable");
+  },
+
+  /**
+   * Relationship graph source: one full local-mirror read (IndexedDB), never
+   * a per-note remote fetch. Populate the mirror with a single incremental
+   * sync when this tab has not synced yet (for example a fresh tab opened
+   * straight on /graph).
+   */
+  async listGraphMemos() {
+    let local = await listLocalGraphMemos(scope);
+    if (!local) {
+      if (isBrowserOffline()) throw new Error("note_graph_unavailable_offline");
+      await syncLocalMirror(scope);
+      local = await listLocalGraphMemos(scope);
+    }
+    if (!local) throw new Error("note_graph_unavailable");
+    const idMappings = await listLocalGraphIdMappings(scope);
+    return { memos: local.memos, idMappings };
   },
 
   async getMemo(memoId, includeDeleted = false) {

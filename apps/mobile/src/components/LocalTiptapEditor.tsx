@@ -190,7 +190,7 @@ type LocalTiptapEditorSharedProps = {
   /** Link suggestions offered by the @ menu and creation of linked notes. */
   onSearchMemos?: (query: string) => Promise<MemoSummary[]>;
   onCreateLinkedMemo?: (title: string) => Promise<MemoSummary>;
-  /** Viewer-only navigation for the internal #memo= link format. */
+  /** Navigation for the internal #memo= link format; a tap always opens the note, also while editing. */
   onOpenMemo?: (memoId: string, heading: string | null) => Promise<void>;
   memoId?: string;
 };
@@ -701,7 +701,7 @@ function LocalTiptapEditorImpl(props: LocalTiptapEditorProps) {
   const onImageExportEventRef = useRef(props.onImageExportEvent);
   const onSearchMemosRef = useRef(props.onSearchMemos);
   const onCreateLinkedMemoRef = useRef(props.onCreateLinkedMemo);
-  const onOpenMemoRef = useRef(props.mode === "viewer" ? props.onOpenMemo : undefined);
+  const onOpenMemoRef = useRef(props.onOpenMemo);
   const memoIdRef = useRef(props.memoId);
   const editorLocaleRef = useRef(props.locale);
   const editorThemeRef = useRef(props.theme);
@@ -770,7 +770,7 @@ function LocalTiptapEditorImpl(props: LocalTiptapEditorProps) {
   onImageExportEventRef.current = props.onImageExportEvent;
   onSearchMemosRef.current = props.onSearchMemos;
   onCreateLinkedMemoRef.current = props.onCreateLinkedMemo;
-  onOpenMemoRef.current = props.mode === "viewer" ? props.onOpenMemo : undefined;
+  onOpenMemoRef.current = props.onOpenMemo;
   memoIdRef.current = props.memoId;
   editorLocaleRef.current = props.locale;
   editorThemeRef.current = props.theme;
@@ -3674,6 +3674,26 @@ const getEditorStyles = (theme: "light" | "dark", options?: { viewer?: boolean }
   .edgeever-editor-content a:active {
     color: ${theme === "dark" ? "#eef3f0" : "#0a0a0a"};
     text-decoration-color: ${theme === "dark" ? "#eef3f0" : "#0a0a0a"};
+  }
+  /* Internal note references: violet + bold, matching the Web editor, and the
+     whole chip is a tap target that opens the referenced note. */
+  .edgeever-editor-content a.edgeever-note-link, .edgeever-editor-content a[href*="#memo="] {
+    display: inline;
+    padding: 1px 6px 2px;
+    border: 1px solid ${theme === "dark" ? "rgba(139, 92, 246, 0.35)" : "#ddd6fe"};
+    border-radius: 6px;
+    background: ${theme === "dark" ? "rgba(109, 40, 217, 0.16)" : "#f5f3ff"};
+    color: ${theme === "dark" ? "#c4b5fd" : "#6d28d9"};
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: ${theme === "dark" ? "rgba(196, 181, 253, 0.55)" : "rgba(109, 40, 217, 0.55)"};
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .edgeever-editor-content a.edgeever-note-link:active, .edgeever-editor-content a[href*="#memo="]:active {
+    background: ${theme === "dark" ? "rgba(109, 40, 217, 0.28)" : "#ede9fe"};
+    color: ${theme === "dark" ? "#ddd6fe" : "#5b21b6"};
+    text-decoration-color: ${theme === "dark" ? "#ddd6fe" : "#5b21b6"};
   }
   /* Compact attachment chips: still ≥48px touch height, less vertical bulk than 58px. */
   .edgeever-editor-content a.edgeever-attachment-link, .edgeever-editor-content a[href*="/api/v1/resources/"] {

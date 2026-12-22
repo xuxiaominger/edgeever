@@ -172,6 +172,7 @@ const AiPromptsPane = lazy(() => import("./AiPromptsPane").then((module) => ({ d
 const ExecutionCenterPane = lazy(() =>
   import("./execution/ExecutionCenterPane").then((module) => ({ default: module.ExecutionCenterPane }))
 );
+const GraphPane = lazy(() => import("./GraphPane").then((module) => ({ default: module.GraphPane })));
 
 const PaneLoadingFallback = ({ label = "Loading" }: { label?: string }) => (
   <div className="flex h-full min-h-0 items-center justify-center bg-card text-sm font-medium text-slate-400" role="status">
@@ -204,6 +205,7 @@ export const WorkspaceApp = ({
     navigateAiPrompts: navigateWorkspaceAiPrompts,
     navigateExecutionCenter: navigateWorkspaceExecutionCenter,
     navigateProductivity: navigateWorkspaceProductivity,
+    navigateGraph: navigateWorkspaceGraph,
   } = useWorkspaceRoute();
   const localDataScope = useMemo(
     () => createLocalDataScope(getPersistentDataScopeOrigin(window.location.origin), user?.id),
@@ -227,6 +229,7 @@ export const WorkspaceApp = ({
   const isInitialTemplatesRoute = route.isTemplates;
   const isInitialAiPromptsRoute = route.isAiPrompts;
   const isInitialExecutionCenterRoute = route.isExecutionCenter;
+  const isInitialGraphRoute = route.isGraph;
   const isInitialMobileEditorReturn = Boolean(route.mobileEditorReturnMemoId);
   const isTrashRoute = route.isTrash;
   const [rendererRecoveryMode, setRendererRecoveryMode] = useState(() =>
@@ -242,7 +245,7 @@ export const WorkspaceApp = ({
       ? null
       : getStartupNotebookTarget(startupNotebookState.preference, startupNotebookState.recent)
   );
-  const [activePane, setActivePane] = useState<Pane>(() => ((isInitialSettingsRoute || isInitialPluginsRoute || isInitialTemplatesRoute || isInitialAiPromptsRoute || isInitialExecutionCenterRoute) && !isInitialMobileEditorReturn ? "editor" : "memos"));
+  const [activePane, setActivePane] = useState<Pane>(() => ((isInitialSettingsRoute || isInitialPluginsRoute || isInitialTemplatesRoute || isInitialAiPromptsRoute || isInitialExecutionCenterRoute || isInitialGraphRoute) && !isInitialMobileEditorReturn ? "editor" : "memos"));
   const [memoView, setMemoView] = useState<MemoView>(() => (
     isTrashRoute ? "trash" : desktopWorkspaceRestore?.memoView ?? "notebook"
   ));
@@ -572,7 +575,7 @@ export const WorkspaceApp = ({
     shortcutSettings,
   } = useWorkspacePreferences();
   const { noteProse, updateNoteProse } = useNoteProse({ demoMode });
-  const [rightView, setRightView] = useState<"editor" | "settings" | "plugins" | "assets" | "tags" | "templates" | "ai-prompts" | "execution-center" | "evernote-migration">(() =>
+  const [rightView, setRightView] = useState<"editor" | "settings" | "plugins" | "assets" | "tags" | "templates" | "ai-prompts" | "execution-center" | "graph" | "evernote-migration">(() =>
     isInitialSettingsRoute
       ? "settings"
       : isInitialPluginsRoute
@@ -583,6 +586,8 @@ export const WorkspaceApp = ({
           ? "ai-prompts"
           : isInitialExecutionCenterRoute
             ? "execution-center"
+          : isInitialGraphRoute
+            ? "graph"
           : "editor"
   );
   const [templatesOpen, setTemplatesOpen] = useState(false);
@@ -1026,6 +1031,14 @@ export const WorkspaceApp = ({
       return;
     }
 
+    if (route.isGraph) {
+      skipNextHomeRouteSyncRef.current = false;
+      setRightView("graph");
+      setMobileBottomNavActive("home");
+      setActivePane("editor");
+      return;
+    }
+
     if (skipNextHomeRouteSyncRef.current) {
       skipNextHomeRouteSyncRef.current = false;
       return;
@@ -1034,7 +1047,7 @@ export const WorkspaceApp = ({
     setMemoView(isTrashRoute ? "trash" : "notebook");
     setRightView("editor");
     setMobileBottomNavActive("home");
-  }, [isTrashRoute, route.isSettings, route.isPlugins, route.isTemplates, route.isAiPrompts, route.isExecutionCenter]);
+  }, [isTrashRoute, route.isSettings, route.isPlugins, route.isTemplates, route.isAiPrompts, route.isExecutionCenter, route.isGraph]);
 
   useEffect(() => {
     if (window.edgeeverDesktop?.isAvailable) {
@@ -2813,6 +2826,23 @@ export const WorkspaceApp = ({
     setMobileBottomNavActive("home");
   };
 
+  const handleOpenGraph = () => {
+    clearHiddenMobileSearch();
+    skipNextHomeRouteSyncRef.current = route.pathname !== "/";
+    navigateWorkspaceGraph();
+    setRightView("graph");
+    setActivePane("editor");
+  };
+
+  const handleCloseGraph = () => {
+    navigateWorkspaceHome();
+    setRightView("editor");
+    setMobileBottomNavActive("home");
+    if (!isDesktopViewport()) {
+      setActivePane("memos");
+    }
+  };
+
   const handleCloseTemplates = () => {
     setTemplatesOpen(false);
     navigateWorkspaceHome();
@@ -3016,6 +3046,11 @@ export const WorkspaceApp = ({
       return true;
     }
 
+    if (rightView === "graph") {
+      handleCloseGraph();
+      return true;
+    }
+
     if (rightView === "tags") {
       handleCloseAssets();
       return true;
@@ -3052,6 +3087,7 @@ export const WorkspaceApp = ({
     emptyTrashConfirmationOpen,
     emptyTrashMutation.isPending,
     handleCloseAssets,
+    handleCloseGraph,
     handleCloseSettings,
     handleCloseExecutionCenter,
     handleCloseTemplates,
@@ -3320,6 +3356,8 @@ export const WorkspaceApp = ({
           ? t("aiPrompts.title")
         : rightView === "execution-center"
           ? t("executionHistory.centerTitle")
+        : rightView === "graph"
+          ? t("noteGraph.title")
         : rightView === "evernote-migration"
           ? t("workspace.loading.migration")
           : t("workspace.loading.editor");
@@ -3539,6 +3577,7 @@ export const WorkspaceApp = ({
                   }}
                   onOpenAssets={handleOpenAssets}
                   onOpenTags={handleOpenTags}
+                  onOpenGraph={handleOpenGraph}
                   onOpenTemplates={handleOpenTemplates}
                   onOpenProductivity={navigateWorkspaceProductivity}
                   onOpenImport={() => noteImport.open(undefined, createMemoNotebookId ?? defaultMemoNotebookId ?? "")}
@@ -3642,6 +3681,7 @@ export const WorkspaceApp = ({
               onReplaceSelection={replaceMemoSelection}
               onOpenAssets={handleOpenAssets}
               onOpenTags={handleOpenTags}
+              onOpenGraph={handleOpenGraph}
               onSyncMemos={() => void syncMemosManually()}
               isSyncingMemos={isManualMemoSyncing || isSyncingQueuedChanges || isPullRefreshing || memosQuery.isRefetching}
               canSyncMemos={isOnline}
@@ -3835,6 +3875,16 @@ export const WorkspaceApp = ({
                     <AiPromptsPane key={localDataScope} onClose={handleCloseAiPrompts} onOpenExecutionCenter={handleOpenExecutionCenter} />
                   ) : rightView === "execution-center" ? (
                     <ExecutionCenterPane currentDeviceId={scheduledTaskDeviceId} onClose={handleCloseExecutionCenter} />
+                  ) : rightView === "graph" ? (
+                    <GraphPane
+                      key={localDataScope}
+                      onClose={handleCloseGraph}
+                      repository={repository}
+                      onOpenMemo={(memoId) => {
+                        void handleOpenLinkedMemo(memoId);
+                      }}
+                      onOpenExecutionCenter={handleOpenExecutionCenter}
+                    />
                   ) : rightView === "evernote-migration" ? (
                     <EvernoteImportGuidePane onClose={() => setRightView("settings")} onOpenExecutionCenter={handleOpenExecutionCenter} />
                   ) : rendererRecoveryMode ? (
