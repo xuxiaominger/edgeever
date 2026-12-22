@@ -172,8 +172,12 @@ export const GraphPane = ({ onClose, repository, onOpenMemo, onOpenExecutionCent
 
   const fitToView = useCallback((layout: NoteGraphLayout) => {
     if (width <= 0 || height <= 0) return;
-    setTransform(fitNoteGraphTransform(layout, width, height));
-  }, [width, height]);
+    // Fit the captions too: node-only bounds let long titles clip at the edge.
+    setTransform(fitNoteGraphTransform(layout, width, height, 48, {
+      labelWidth: labelWidthFor,
+      labelHeight: 18,
+    }));
+  }, [width, height, labelWidthFor]);
 
   // Rebuild the simulation whenever the visible graph changes.
   const graphKey = useMemo(

@@ -6,6 +6,7 @@ import {
   createNoteGraphLayout,
   fitNoteGraphTransform,
   noteGraphBounds,
+  noteGraphLabeledBounds,
   noteGraphLabelWidth,
   noteGraphNodeRadius,
   relaxNoteGraphLabels,
@@ -119,6 +120,35 @@ describe("note graph force layout", () => {
     // horizontal gap covers both caption widths or the vertical bands clear.
     expect(dx >= (220 + 80) / 2 || dy >= 34).toBe(true);
     expect(noteGraphLabelWidth("图谱验证 · 项目计划")).toBeGreaterThan(noteGraphLabelWidth("Visual Design"));
+  });
+
+  test("fit bounds include captions so long titles never clip at the viewport edge", () => {
+    const layout = {
+      nodes: [
+        { id: "a", x: 0, y: 0, vx: 0, vy: 0, radius: 10, degree: 0, fixed: false },
+        { id: "b", x: 200, y: 0, vx: 0, vy: 0, radius: 10, degree: 0, fixed: false },
+      ],
+      edges: [],
+      alpha: 0,
+    };
+    const plain = fitNoteGraphTransform(layout, 400, 300, 20);
+    const captionWidth = () => 200;
+    const labeled = fitNoteGraphTransform(layout, 400, 300, 20, { labelWidth: captionWidth, labelHeight: 16 });
+    expect(labeled.scale).toBeLessThan(plain.scale);
+    for (const node of layout.nodes) {
+      const left = (node.x - captionWidth(node) / 2) * labeled.scale + labeled.translateX;
+      const right = (node.x + captionWidth(node) / 2) * labeled.scale + labeled.translateX;
+      expect(left).toBeGreaterThanOrEqual(-1e-6);
+      expect(right).toBeLessThanOrEqual(400 + 1e-6);
+    }
+    const bounds = noteGraphLabeledBounds(layout, captionWidth, 16);
+    expect(bounds.minX).toBe(-100);
+    expect(bounds.maxX).toBe(300);
+    expect(bounds.maxY).toBeGreaterThan(layout.nodes[0].y + layout.nodes[0].radius);
+  });
+
+  test("caption width scales with the system font scale", () => {
+    expect(noteGraphLabelWidth("笔记标题", 1.25)).toBeGreaterThan(noteGraphLabelWidth("笔记标题"));
   });
 
   test("handles empty and single-node graphs", () => {

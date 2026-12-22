@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator as NativeActivityIndicator, View } from "react-native";
+import { ActivityIndicator as NativeActivityIndicator, PixelRatio, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle, G, Line, Text as SvgText } from "react-native-svg";
 import { useQuery } from "@tanstack/react-query";
@@ -135,14 +135,16 @@ export const GraphScreen = ({
   const displayTitle = (node: { title: string | null; isMissing: boolean }) =>
     node.isMissing ? copy.missingNode : getMemoDisplayTitle(node.title, copy.untitled);
 
-
-  const labelWidthFor = (layoutNode: NoteGraphLayoutNode) => {
+  // react-native-svg text follows the OS font scale; the layout has to know
+  // that a 1.25× caption is wider or labels will overlap on the device.
+  const fontScale = PixelRatio.getFontScale();
+  const labelWidthFor = useCallback((layoutNode: NoteGraphLayoutNode) => {
     const node = nodeById.get(layoutNode.id);
     if (!node) return 132;
     const title = displayTitle(node);
     const label = title.length > 18 ? `${title.slice(0, 17)}…` : title;
-    return Math.max(96, noteGraphLabelWidth(label));
-  };
+    return Math.max(96, noteGraphLabelWidth(label, fontScale));
+  }, [nodeById, copy.missingNode, copy.untitled, fontScale]);
 
   const stopAnimation = useCallback(() => {
     if (frameRef.current !== null) {
@@ -167,12 +169,16 @@ export const GraphScreen = ({
       }
     };
     frameRef.current = requestAnimationFrame(step);
-  }, [stopAnimation]);
+  }, [stopAnimation, labelWidthFor]);
 
   const fitToView = useCallback((layout: NoteGraphLayout) => {
     if (viewport.width <= 0 || viewport.height <= 0) return;
-    setTransform(fitNoteGraphTransform(layout, viewport.width, viewport.height, 36));
-  }, [viewport.width, viewport.height]);
+    // Fit the captions too: node-only bounds let long titles clip at the edge.
+    setTransform(fitNoteGraphTransform(layout, viewport.width, viewport.height, 36, {
+      labelWidth: labelWidthFor,
+      labelHeight: Math.ceil(11 * fontScale * 1.3),
+    }));
+  }, [viewport.width, viewport.height, labelWidthFor, fontScale]);
 
   const graphKey = useMemo(
     () => (visibleGraph ? visibleGraph.nodes.map((node) => node.id).join("|") + "#" + visibleGraph.edges.length : ""),

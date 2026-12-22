@@ -273,10 +273,13 @@ export const relaxNoteGraphLabels = (
  * CJK characters are full-width while Latin glyphs are roughly half as wide;
  * passing this to the label relax pass keeps mixed-language captions apart.
  */
-export const noteGraphLabelWidth = (label: string): number => {
+/** Caption band below a node: circle radius + gap to the baseline + glyph height. */
+export const NOTE_GRAPH_LABEL_BASELINE_GAP = 13;
+
+export const noteGraphLabelWidth = (label: string, fontScale = 1): number => {
   let width = 0;
   for (const character of label) {
-    width += (character.codePointAt(0) ?? 0) >= 0x2e80 ? 11.5 : 6.6;
+    width += ((character.codePointAt(0) ?? 0) >= 0x2e80 ? 11.5 : 6.6) * fontScale;
   }
   return Math.ceil(width) + 8;
 };
@@ -313,14 +316,51 @@ export const noteGraphBounds = (layout: NoteGraphLayout): NoteGraphBounds => {
   return { minX, minY, maxX, maxY };
 };
 
+/**
+ * Bounds of the whole picture, including the caption drawn under every node.
+ * Fitting against these bounds keeps long titles from being clipped by the
+ * viewport edge. The caller supplies the same per-node caption width used by
+ * the label de-overlap pass.
+ */
+export const noteGraphLabeledBounds = (
+  layout: NoteGraphLayout,
+  labelWidth: NoteGraphLabelWidth,
+  labelHeight = 16,
+): NoteGraphBounds => {
+  if (layout.nodes.length === 0) return { minX: -1, minY: -1, maxX: 1, maxY: 1 };
+  const widthOf = typeof labelWidth === "function" ? labelWidth : () => labelWidth;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const node of layout.nodes) {
+    const halfWidth = Math.max(node.radius, widthOf(node) / 2);
+    minX = Math.min(minX, node.x - halfWidth);
+    maxX = Math.max(maxX, node.x + halfWidth);
+    minY = Math.min(minY, node.y - node.radius);
+    maxY = Math.max(maxY, node.y + node.radius + NOTE_GRAPH_LABEL_BASELINE_GAP + labelHeight);
+  }
+  return { minX, minY, maxX, maxY };
+};
+
+export type NoteGraphFitOptions = {
+  /** When set, captions are included in the fitted bounds. */
+  labelWidth?: NoteGraphLabelWidth;
+  /** Caption height below a node, in graph-space units (default 16). */
+  labelHeight?: number;
+};
+
 /** Fit-to-view transform: scale + translation mapping graph space into a viewport. */
 export const fitNoteGraphTransform = (
   layout: NoteGraphLayout,
   viewportWidth: number,
   viewportHeight: number,
   padding = 48,
+  options: NoteGraphFitOptions = {},
 ): { scale: number; translateX: number; translateY: number } => {
-  const bounds = noteGraphBounds(layout);
+  const bounds = options.labelWidth === undefined
+    ? noteGraphBounds(layout)
+    : noteGraphLabeledBounds(layout, options.labelWidth, options.labelHeight);
   const width = Math.max(1, bounds.maxX - bounds.minX);
   const height = Math.max(1, bounds.maxY - bounds.minY);
   const scale = Math.min(
