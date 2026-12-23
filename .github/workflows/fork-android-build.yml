@@ -1,4 +1,4 @@
-name: Build EdgeEver Android (@ new note)
+name: Build EdgeEver Android (Inbox task widget)
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: "Release tag (optional; defaults to v<version>-android-at-mention.<run_number>)"
+        description: "Release tag (optional; defaults to v<version>-android-widget.<run_number>)"
         required: false
         type: string
 
@@ -18,12 +18,12 @@ permissions:
   actions: read
 
 concurrency:
-  group: edgeever-android-at-note-${{ github.ref }}
+  group: edgeever-android-inbox-widget-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
-    name: Typecheck and note-link tests
+    name: Typecheck and widget tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -53,12 +53,13 @@ jobs:
       - name: Type check mobile code
         run: bun run typecheck:mobile
 
-      - name: Note link suggestion tests
+      - name: Note link suggestion and widget payload tests
         run: |
           bun test \
             apps/web/src/components/editor/NoteLinkSuggestion.test.mjs \
             apps/mobile/src/components/MobileNoteLinkSuggestion.test.mjs \
-            packages/shared/src/mobile-editor.test.mjs
+            packages/shared/src/mobile-editor.test.mjs \
+            apps/mobile/src/lib/reminder-widget.test.mjs
 
   android:
     name: Build signed arm64 APK
@@ -129,7 +130,7 @@ jobs:
           set -euo pipefail
           version="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
           mkdir -p release-assets
-          apk="release-assets/EdgeEver-${version}-android-arm64-v8a-at-mention.apk"
+          apk="release-assets/EdgeEver-${version}-android-arm64-v8a-inbox-widget.apk"
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$apk"
           cd release-assets
           sha256sum "$(basename "$apk")" > SHA256SUMS-android.txt
@@ -140,9 +141,9 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: edgeever-android-at-mention-apk
+          name: edgeever-android-inbox-widget-apk
           path: |
-            release-assets/EdgeEver-*-android-arm64-v8a-at-mention.apk
+            release-assets/EdgeEver-*-android-arm64-v8a-inbox-widget.apk
             release-assets/SHA256SUMS-android.txt
           if-no-files-found: error
           compression-level: 0
@@ -164,7 +165,7 @@ jobs:
       - name: Download APK artifact
         uses: actions/download-artifact@v7
         with:
-          name: edgeever-android-at-mention-apk
+          name: edgeever-android-inbox-widget-apk
           path: release-assets
 
       - name: Verify downloaded files
@@ -183,24 +184,28 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
-          tag="${REQUESTED_TAG:-v${version}-android-at-mention.${GITHUB_RUN_NUMBER}}"
+          tag="${REQUESTED_TAG:-v${version}-android-widget.${GITHUB_RUN_NUMBER}}"
           echo "Release tag: $tag"
           notes="$(cat <<EOF
-          Custom Android build of EdgeEver ${version} with the new @ note-creation feature.
+          EdgeEver ${version} Android 自定义预览版：主屏幕小组件改成浅灰圆角卡片的「收集箱」任务列表。
 
-          What changed:
-          - The @ note-link menu now has a new-note name field at the top.
-          - Type a name and press Enter to create a note in the current notebook and immediately insert a link to it.
-          - Existing notes remain searchable and selectable below the field.
-          - Tapping an internal note link in the mobile viewer opens the linked note.
+          本次更新：
+          - 桌面小组件按截图的 Inbox 风格重做：浅灰圆角卡片、蓝色「收集箱」标题和右侧加号、每行空心圆勾选标记与加粗任务标题。
+          - 小组件最多显示 10 条任务，只列出 EdgeEver 笔记里尚未完成的清单项；有提醒或截止时间的排前面。它不读取 Super Productivity 的数据，圆圈仅作标记，不能在桌面上直接勾选完成。
+          - 在 EdgeEver 回到前台并同步完成后、以及保存笔记后，会刷新小组件里的任务；手机桌面由系统启动器定时刷新，可能存在延迟。
+          - 数据来源不变：小组件读取的是 EdgeEver 自己的笔记任务，完成或删除笔记中的清单项后，小组件随之更新。
 
-          Installation:
-          - This APK is for Android arm64-v8a phones (most current Android phones).
-          - It is signed by the fork's Android signing key. If an older EdgeEver app with a different signature is installed, uninstall it first before installing this APK.
-          - This is a pre-release custom build. It will not automatically replace the official app.
+          安装与使用：
+          - 仅适用于 Android arm64-v8a 手机（Redmi Turbo 3 属于此架构）。
+          - 使用 fork 的 Android 签名密钥签名，不是官方商店签名。安装前先备份重要笔记；如果手机上的 EdgeEver 来自应用商店或使用其他签名，系统会拒绝覆盖安装，可能需要先卸载旧版再安装。卸载前请确认数据已同步或备份。
+          - 这是自定义预发布版本，不会自动替换官方应用。
+          - 安装并至少打开一次 EdgeEver、让它同步好任务后，回到桌面长按空白处 → 添加小部件 → 搜索「任务」或「EdgeEver」（名称为「任务」），然后拖到桌面。若启动器缓存了旧组件列表，重启手机后再找。
 
-          The APK was built from the fork's main-branch feature code by GitHub Actions. TypeScript checks, note-link tests, the signed release build, and the APK signature check ran in CI.
+          Custom Android pre-release: arm64-v8a only. The home-screen widget is signed with this fork's key; back up your notes first, and uninstall an old build signed with a different key if Android refuses to update it. The widget lists unfinished tasks from EdgeEver notes (up to 10), not Super Productivity data. Empty circles are markers only; complete tasks in EdgeEver. The launcher picks up widget updates and may refresh with a delay.
 
+          The APK is built by GitHub Actions from the fork's widget branch; TypeScript checks, widget payload tests, the signed release build and APK signature verification run in CI. Launcher behavior on a physical HyperOS device is not verified by CI.
+
+          APK SHA-256: see SHA256SUMS-android.txt in the release assets.
           APK signing certificate SHA-256: ${FORK_ANDROID_SIGNER_SHA256}
           EOF
           )"
@@ -210,7 +215,7 @@ jobs:
             gh release create "$tag" release-assets/* \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "EdgeEver ${version} Android + @ new-note creation" \
+              --title "EdgeEver ${version} Android · 收集箱任务小组件" \
               --notes "$notes" \
               --prerelease
           fi

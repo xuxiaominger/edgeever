@@ -9,6 +9,7 @@ import {
   type MobileBootstrapProgress,
 } from "../lib/local-mirror";
 import { syncReminderNotifications } from "../lib/reminder-notifications";
+import { syncAndroidReminderWidget } from "../lib/reminder-widget";
 
 type MobileClient = ReturnType<typeof createMobileEdgeEverClient>;
 
@@ -72,7 +73,12 @@ export const useMobileLocalMirrorSync = ({
         // Notes without checklist items cannot carry reminders, so the todo
         // reader keeps this cheap; failures are swallowed inside the helper.
         const todoMemos = await listLocalTodoMemos(dataScope);
-        if (todoMemos) await syncReminderNotifications(todoMemos.memos);
+        if (todoMemos) {
+          await syncReminderNotifications(todoMemos.memos);
+          // Home-screen widget reads the same unfinished tasks; best effort, so an
+          // unavailable native module cannot block mirror reads or reminders.
+          syncAndroidReminderWidget(todoMemos.memos);
+        }
       } catch (error) {
         if (active && isInitialSync) {
           setInitialSyncProgress(null);

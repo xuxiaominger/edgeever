@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="edgeever_task_widget_label">任务</string>
+  <string name="edgeever_task_widget_description">EdgeEver 收集箱：笔记中的未完成任务（最多 10 条）</string>
+  <string name="edgeever_task_widget_add">打开 EdgeEver</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/edgeever_widget_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:id="@+id/edgeever_widget_row_checkbox"
+        android:layout_width="21dp"
+        android:layout_height="21dp"
+        android:src="@drawable/edgeever_widget_checkbox_empty"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/edgeever_widget_row_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="15dp"
+        android:gravity="center_vertical"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:includeFontPadding="false"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:textColor="@color/edgeever_widget_text" />
+</LinearLayout>

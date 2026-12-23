@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="edgeever_widget_card">#F1F3F4</color>
+  <color name="edgeever_widget_accent">#2F6FEB</color>
+  <color name="edgeever_widget_text">#202124</color>
+  <color name="edgeever_widget_checkbox">#7A828C</color>
+  <color name="edgeever_widget_muted">#90969C</color>
+</resources>

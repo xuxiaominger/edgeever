@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/edgeever_task_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/edgeever_widget_card_background"
+    android:paddingStart="20dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/edgeever_widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:text="收集箱"
+            android:textStyle="bold"
+            android:textSize="18sp"
+            android:textColor="@color/edgeever_widget_accent"
+            android:drawableEnd="@drawable/edgeever_widget_chevron_down"
+            android:drawablePadding="1dp"
+            android:includeFontPadding="false" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/edgeever_widget_add"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:padding="1dp"
+            android:gravity="center"
+            android:src="@drawable/edgeever_widget_plus"
+            android:contentDescription="@string/edgeever_task_widget_add" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/edgeever_widget_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginTop="8dp" />
+</LinearLayout>
